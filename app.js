@@ -7,6 +7,7 @@
   const Coach = globalThis.EachVeyaCoach;
   const Lessons = globalThis.EachVeyaLessons;
   const Pilot = globalThis.EachVeyaPilot;
+  const primaryMath = globalThis.EachVeyaPrimaryMath;
   const schoolPractice = globalThis.EachVeyaSchoolPractice;
   const QuestionVersions = globalThis.EachVeyaQuestionVersions;
   const focusSkills = globalThis.EachVeyaSkills?.skills;
@@ -32,7 +33,7 @@
   const availableQuestions = new Set(data?.questions?.filter(question => !question.retired).map(question => question.id));
   const completePilots = typeof Pilot?.stepResults === 'function' && data?.subjects?.every(({ id, available }) =>
     !available || Pilot.routes[id]?.stages.every(stage => stage.items.every(item => availableQuestions.has(item.questionId))));
-  if (!completeBank || !completeWorkshops || !completePilots || QuestionVersions?.version !== 7
+  if (!primaryMath || !completeBank || !completeWorkshops || !completePilots || QuestionVersions?.version !== 7
     || Core?.VERSION !== 10 || !Core?.equationStructure || !Core?.readingPassage || !Coach?.changeTaskDate
     || !StudyUI?.hasDialogue || !AI?.ROUND_FORMATS || [Learning, Science, focusSkills, Backup, schoolPractice].some(component => !component)) {
     document.getElementById('language').disabled = true;
@@ -671,6 +672,18 @@
     </details>`;
   }
 
+  function renderPrimaryMath() {
+    const chinese = state.language === 'zh';
+    const names = ['一', '二', '三', '四', '五', '六'];
+    return '<section class="school-sets"><h3>' + (chinese ? '小学数学 · 按年级练习' : 'Primary mathematics · choose a grade') + '</h3>'
+      + names.map((name, i) => {
+        const units = primaryMath.filter(unit => unit.grade === i + 1);
+        return '<details class="study-details"><summary>' + (chinese ? name + '年级' : 'Grade ' + (i + 1))
+          + '</summary><div class="inline-actions">' + units.map(unit => button(text(unit.label) + ' · ' + t('questionCount', { n: unit.ids.length }),
+            'primary-unit', 'secondary', 'data-unit="' + unit.key + '"')).join('') + '</div></details>';
+      }).join('') + '</section>';
+  }
+
   function renderSchoolSets(subject) {
     const sets = schoolPractice.filter(set => set.subject === subject);
     return `<section class="school-sets" aria-labelledby="school-sets-heading">
@@ -847,6 +860,7 @@
         <div class="field-grid subject-field">${selectField('subject', t('subject'), subjectOptions, subject)}</div>
         ${english ? `<div class="filters study-tracks">${[['cefr', 'cefrTrack'], ['ielts', 'ieltsTrack']].map(([id, label]) =>
           `<button type="button" class="filter-button ${id === track ? 'active' : ''}" data-action="track" data-track="${id}" aria-pressed="${id === track}">${t(label)}</button>`).join('')}</div>` : ''}
+        ${math ? renderPrimaryMath() : ''}
         ${showIELTS ? renderIELTS() : renderPlacementPanel(subject, placement, firstVisit)}
         ${!showIELTS && !curriculum ? renderSchoolSets(subject) : ''}
         ${!showIELTS && !curriculum && !topic ? renderStarterPair(subject, !placement) : ''}
@@ -1003,6 +1017,9 @@
     const pilotStage = Pilot.sessionStage(session);
     const answer = session.answers[question.id];
     const graded = answer !== undefined;
+    const primaryUnit = session.subject === 'math' && primaryMath.find(unit =>
+      unit.ids.length === session.questionIds.length && unit.ids.every((id, i) => id === session.questionIds[i]));
+    const gradeLabel = primaryUnit && (state.language === 'zh' ? ['一年级','二年级','三年级','四年级','五年级','六年级'][primaryUnit.grade - 1] : 'Grade ' + primaryUnit.grade);
     const diagnostic = session.mode === 'diagnostic';
     const delayedFeedback = Core.hasDelayedFeedback(session.mode);
     const hasHint = !delayedFeedback && Boolean(question.hint);
@@ -1047,7 +1064,7 @@
         <div class="progress-fill" style="width:${done / total * 100}%"></div>
       </div>
       <section class="panel question-card">
-        <div class="question-tags"><span class="tag">${text(topics[question.topic])}</span><span class="tag">${escapeHtml(question.level)}</span>
+        <div class="question-tags"><span class="tag">${text(topics[question.topic])}</span><span class="tag">${escapeHtml(gradeLabel || question.level)}</span>
           ${question.reviewedSchool ? `<span class="tag">${t('schoolReviewed')}</span>` : ''}
           ${question.ai ? `<span class="tag">${t(accountEnabled ? 'aiPreviewBank' : 'aiGenerated')}</span>` : ''}
           ${question.ai || question.sample || question.format === 'fill' ? `<span class="tag">${t(aiFormats[question.format || 'choice'])}</span>`
@@ -1623,6 +1640,10 @@
       }
       if (action === 'resume') { cancelAiRequest(); forceSetup = false; go('practice'); }
       if (action === 'setup') { forceSetup = true; go('practice'); }
+      if (action === 'primary-unit') {
+        const unit = primaryMath.find(item => item.key === target.dataset.unit);
+        if (unit) await begin({ subject: 'math', ids: unit.ids, count: unit.ids.length });
+      }
       if (action === 'school-set') {
         const set = schoolPractice.find(item => item.id === target.dataset.set);
         if (set) await begin({ subject: set.subject, ids: set.ids, count: set.ids.length });
@@ -1759,7 +1780,7 @@
   }
   if (testing) {
     const script = document.createElement('script');
-    script.src = 'tests.js?v=2.33';
+    script.src = 'tests.js?v=2.34';
     document.body.appendChild(script);
   }
 })();

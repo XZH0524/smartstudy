@@ -1554,6 +1554,29 @@
     change('language', 'en');
   });
 
+  await test('小学数学六个年级的专题均能开练，保留原题 ID、评分和进度', async () => {
+    const sets = globalThis.EachVeyaPrimaryMath;
+    equal([...new Set(sets.map(unit => unit.grade))], [1, 2, 3, 4, 5, 6]);
+    const expectedNew = [15,14,19,13,8,3,6,6,5];
+    equal(sets.flatMap(unit => unit.ids).filter(id => id.startsWith('primary-math-')).map(id => byId.get(id).fields[0].expected), expectedNew);
+    for (const unit of sets) {
+      const session = start({ ids: unit.ids, count: unit.ids.length });
+      equal(session.active.questionIds, unit.ids);
+      assert(unit.ids.every(id => byId.get(id)?.subject === 'math' && !byId.get(id).diagnosticOnly && !byId.get(id).retired), unit.key);
+    }
+    await resetUi();
+    await openSubject('math');
+    equal(document.querySelectorAll('[data-action="primary-unit"]').length, sets.length);
+    click('[data-unit="count"]');
+    await waitElement('.question-card');
+    equal(read().active.questionIds, sets[0].ids);
+    assert(element('.question-tags').textContent.includes('一年级'));
+    await finishQuestions(() => true);
+    equal(read().sessions.at(-1).correct, 3);
+    equal(Backup.parse(Backup.serialize(read()), questions).sessions.at(-1).questionIds, sets[0].ids);
+    await resetUi();
+  });
+
   await test('初高中典型题连续使用同一阅读材料，语篇填空和分步计算支持评分与恢复', async () => {
     const sets = globalThis.EachVeyaSchoolPractice;
     equal(sets.length, 14);
