@@ -9,6 +9,10 @@
   <meta property="og:site_name" content="EachVeya">
   <meta property="og:title" content="EachVeya · 学验共途">
   <title>EachVeya · 学验共途</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="eachveya-192.png">
+  <link rel="icon" href="eachveya-192.png">
+  <script src="install.js?v=1" defer></script>
   <link rel="stylesheet" href="styles.css?v=2.32">
   <script src="questions.js?v=2.5" defer></script>
   <script src="math-bank.js?v=2" defer></script>
@@ -62,7 +66,7 @@
           <p lang="en">Loading practice. Refresh this page if it does not continue.</p>
         </section>
       </main>
-      <footer id="footer"></footer>
+      <footer><span id="footer"></span> <button type="button" id="install-app" class="button secondary" aria-controls="install-help" aria-expanded="false" hidden></button><p id="install-help" hidden></p></footer>
     </div>
   </div>
   <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
