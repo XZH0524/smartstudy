@@ -1554,6 +1554,78 @@
     change('language', 'en');
   });
 
+  await test('首页年级、难度和知识点联动，重载后只练选定范围，切换年级重置筛选', async () => {
+    await resetUi();
+    const units = globalThis.EachVeyaGradeMath;
+    equal(element('#math-grade').value, '');
+    change('math-grade', '6');
+    equal(read().preferences.mathGrade, '6');
+    replayStorage(key);
+    equal(element('#math-grade').value, '6');
+    click('.home-grade [data-subject="math"]');
+    await waitElement('#difficulty');
+    equal(element('#difficulty').value, 'auto');
+    equal([...element('#topic').options].map(o => o.value), ['', 'percent', 'ratio', 'circle']);
+    assert(!document.querySelector('[data-action="diagnostic"], [data-action="school-set"]'));
+    for (const grade of ['1','2','3','4','5','6']) {
+      change('math-grade', grade);
+      for (const tier of ['basic','challenge']) {
+        change('difficulty', tier);
+        const expected = units.filter(u => u.grade === grade);
+        equal([...element('#topic').options].map(o => o.value), ['', ...expected.map(u => u.key)]);
+        for (const unit of expected) {
+          assert(unit[tier].length > 0);
+          assert(unit[tier].every(id => byId.get(id)?.subject === 'math' && !byId.get(id).retired));
+          assert(unit.basic.every(id => !unit.challenge.includes(id)));
+        }
+      }
+    }
+    change('topic', 'ratio');
+    change('language', 'en');
+    equal(element('#topic').value, 'ratio');
+    change('language', 'zh');
+    fitsViewport();
+    submitForm();
+    await waitElement('.question-card');
+    const group = units.find(u => u.key === 'ratio');
+    equal(read().active.questionIds, group.challenge);
+    replayStorage(key);
+    assert(element('.question-tags').textContent.includes('六年级'));
+    await finishQuestions(() => true);
+    await go('home', '.home-grade');
+    change('math-grade', '5');
+    await openSubject('math');
+    equal(element('#topic').value, '');
+    equal(element('#difficulty').value, 'auto');
+    assert(!element('#topic').textContent.includes('百分数'));
+    change('math-grade', '');
+    assert(document.querySelector('[data-action="primary-unit"]'));
+    await resetUi();
+  });
+
+  await test('六年级按知识点独立推荐，重复同一题不会升级', async () => {
+    await resetUi();
+    const unit = globalThis.EachVeyaGradeMath.find(u => u.key === 'circle');
+    const initial = Core.updatePreferences(Core.createState(), {mathGrade: '6'});
+    let s = initial;
+    for (const id of [unit.basic[0], unit.basic[0], unit.basic[0], unit.basic[1], unit.basic[2]]) {
+      s = start({ids:[id], count:1}, s);
+      const q = byId.get(id);
+      s = Core.advanceSession(Core.gradeAnswer(s, questions, q.fields ? [String(q.fields[0].expected)] : q.answer), questions);
+      localStorage.setItem(key, JSON.stringify(s));
+      replayStorage(key);
+      await openSubject('math');
+      const info = element('#setup-info').textContent;
+      assert(info.includes('圆的面积 · ' + (id === unit.basic[2] ? '挑战一下' : '基础练习')));
+      assert(info.includes('比与按比分配 · 基础练习'));
+    }
+    submitForm();
+    await waitElement('.question-card');
+    equal(read().active.questionIds, globalThis.EachVeyaGradeMath.filter(x => x.grade === '6')
+      .flatMap(x => x.key === 'circle' ? x.challenge : x.basic));
+    await resetUi();
+  });
+
   await test('小学数学六个年级的专题均能开练，保留原题 ID、评分和进度', async () => {
     const sets = globalThis.EachVeyaPrimaryMath;
     equal([...new Set(sets.map(unit => unit.grade))], [1, 2, 3, 4, 5, 6]);

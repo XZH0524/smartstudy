@@ -285,6 +285,20 @@ main:focus {
   z-index:1;
   max-width:65%
 }
+.home-grade {
+  display:flex;
+  align-items:flex-end;
+  flex-wrap:wrap;
+  gap:12px;
+}
+.home-grade .field {
+  flex:1 1 135px;
+  max-width:220px;
+}
+.home-grade select {
+  background:white;
+  min-height:44px;
+}
 .hero h2 {
   font-size:1.8rem;
   line-height:1.4;

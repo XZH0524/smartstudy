@@ -7,6 +7,7 @@
   const Coach = globalThis.EachVeyaCoach;
   const Lessons = globalThis.EachVeyaLessons;
   const Pilot = globalThis.EachVeyaPilot;
+  const gradeMath = globalThis.EachVeyaGradeMath;
   const primaryMath = globalThis.EachVeyaPrimaryMath;
   const schoolPractice = globalThis.EachVeyaSchoolPractice;
   const QuestionVersions = globalThis.EachVeyaQuestionVersions;
@@ -33,7 +34,7 @@
   const availableQuestions = new Set(data?.questions?.filter(question => !question.retired).map(question => question.id));
   const completePilots = typeof Pilot?.stepResults === 'function' && data?.subjects?.every(({ id, available }) =>
     !available || Pilot.routes[id]?.stages.every(stage => stage.items.every(item => availableQuestions.has(item.questionId))));
-  if (!primaryMath || !completeBank || !completeWorkshops || !completePilots || QuestionVersions?.version !== 7
+  if (!gradeMath || !primaryMath || !completeBank || !completeWorkshops || !completePilots || QuestionVersions?.version !== 7
     || Core?.VERSION !== 10 || !Core?.equationStructure || !Core?.readingPassage || !Coach?.changeTaskDate
     || !StudyUI?.hasDialogue || !AI?.ROUND_FORMATS || [Learning, Science, focusSkills, Backup, schoolPractice].some(component => !component)) {
     document.getElementById('language').disabled = true;
@@ -76,6 +77,15 @@
     local: ['学习记录保存在此浏览器', 'Study data stays in this browser'],
     disciplines: ['英语、数学与科学', 'English, mathematics & science'],
     welcomeSub: ['面向全球中学生的练习平台，涵盖英语、数学、物理、化学与生物。', 'English and mathematics practice for secondary school students, alongside physics, chemistry and biology.'],
+    mathGrade: ['数学年级', 'Math grade'], anyGrade: ['不限年级', 'All grades'],
+    gradeTitle: ['{grade}数学', '{grade} maths'],
+    gradeIntro: ['选一个知识点，或把本年级的知识点放在一起练习。', 'Pick one topic or practise a mix from this grade.'],
+    gradeReason: ['按首页选择的年级练习，可调整难度和知识点。', 'Choose a difficulty and topic within your selected grade.'],
+    gradeDifficulty: ['练习难度', 'Difficulty'],
+    gradeAuto: ['智能推荐', 'Recommended'], gradeBasic: ['基础练习', 'Foundation'], gradeChallenge: ['挑战一下', 'Challenge'],
+    allGradeTopics: ['本年级全部知识点', 'All topics in this grade'],
+    gradeGo: ['练习{grade}数学', 'Practise {grade} maths'],
+    gradeRule: ['每个知识点先练基础。最近最多 5 道不同练习题中，至少做过 3 道且独立答对达到 80%，下次推荐挑战题。', 'Start with foundation questions. For each topic, try at least 3 different questions. Answer 80% of the last 5 independently to unlock a challenge recommendation.'],
     workspace: ['练习概览', 'Practice overview'], heroTitle: ['从哪一科开始？', 'Which subject would you like to try?'],
     heroText: ['选一门课，做起点测试找难度，也可以先试两道典型题，看每道题的解析。', 'Choose a subject to find your starting level, or try two examples with an explanation after each answer.'],
     chooseSubject: ['选择科目', 'Choose a subject'],
@@ -266,7 +276,7 @@
   const aiFormats = { mixed: 'aiMixed', fill: 'aiFill', calculation: 'aiCalculation', choice: 'aiChoice' };
   let selected = null;
   let selectedQuestion = '';
-  let setup = { subject: 'english', level: state.preferences.englishLevel || 'auto', topic: '', count: '8', track: 'cefr', format: 'all' };
+  let setup = { subject: state.preferences.mathGrade ? 'math' : 'english', level: state.preferences.mathGrade ? 'auto' : state.preferences.englishLevel || 'auto', topic: '', count: '8', track: 'cefr', format: 'all' };
   let forceSetup = false;
   let mistakeFilter = 'all';
   let resultId = null;
@@ -294,7 +304,8 @@
   const subjectName = id => text(subjects.find(subject => subject.id === id)?.label || { zh: id, en: id });
   const button = (label, action, style = '', extra = '') => `<button type="button" class="button ${style}" data-action="${action}" ${extra}>${label}</button>`;
   const locale = () => state.language === 'zh' ? 'zh-CN' : 'en-GB';
-  const study = StudyUI.create({ t, text, escapeHtml, button, heading, subjectName, selectField, locale, language: () => state.language });
+  const study = StudyUI.create({ t, text, escapeHtml, button, heading, subjectName, selectField, locale, language: () => state.language,
+    selectedMathGrade: () => state.preferences.mathGrade && gradeName(state.preferences.mathGrade) });
 
   function readGuestState() {
     return Core.readState(localStorage, STORAGE_KEY, LEGACY_STORAGE_KEYS, bank);
@@ -624,11 +635,13 @@
 
   function renderHome() {
     const stats = Core.getStats(state, questions);
+    const grade = state.preferences.mathGrade;
     const statCard = (label, value, unit, icon) => `<div class="stat"><div><p class="stat-label">${t(label)}</p><div class="stat-value">${value}${unit ? `<span class="stat-unit">${unit}</span>` : ''}</div></div><span class="stat-icon" aria-hidden="true">${icon}</span></div>`;
     const days = Core.dailyStats(state);
     const max = Math.max(5, ...days.map(day => day.total));
     return `${heading(t('brand'), t('welcomeSub'))}
-      <section class="hero"><div class="hero-copy"><h2>${t('heroTitle')}</h2><p>${t('heroText')}</p>${button(t('chooseSubject'), 'setup', 'secondary')}</div>
+      <section class="hero"><div class="hero-copy"><h2>${grade ? t('gradeTitle', {grade: gradeName(grade)}) : t('heroTitle')}</h2><p>${t(grade ? 'gradeIntro' : 'heroText')}</p><div class="home-grade">${gradeField()}
+          ${state.preferences.mathGrade ? button(t('gradeGo', {grade: gradeName(state.preferences.mathGrade)}), 'subject', '', 'data-subject="math"') : button(t('chooseSubject'), 'setup', 'secondary')}</div></div>
         ${study.renderToday(Coach.learningPlan(state, questions), state.active, true)}</section>
       <section class="stats-grid" aria-label="${t('workspace')}">${statCard('answered', stats.total, t('questionsUnit'), '▤')}${statCard('accuracy', stats.accuracy === null ? '—' : `${stats.accuracy}%`, stats.accuracy === null ? t('noData') : '', '◎')}${statCard('pending', stats.mistakes, t('questionsUnit'), '▧')}</section>
       <section><div class="section-heading"><h2>${t('subjects')}</h2><span class="section-note">${t('available', { n: subjects.filter(subject => subject.available).length })}</span></div><div class="subject-grid">${subjects.filter(subject => subject.available).map(subject => {
@@ -670,6 +683,57 @@
       ${pair.map(q => `<p><strong>${escapeHtml(q.level)} · ${text(q.task)}</strong><br>${text(q.prompt)}</p>`).join('')}
       <div class="inline-actions">${button(t('tryExamples'), 'starter-pair', 'secondary', `data-subject="${subject}"`)}</div>
     </details>`;
+  }
+
+  function gradeName(value) {
+    return state.language === 'zh' ? '一二三四五六'[Number(value) - 1] + '年级' : 'Grade ' + value;
+  }
+
+  function gradeField() {
+    const choices = [['', t('anyGrade')], ...['1','2','3','4','5','6'].map(id => [id, gradeName(id)])];
+    return selectField('math-grade', t('mathGrade'), choices, state.preferences.mathGrade);
+  }
+
+  function gradeUnits() {
+    return gradeMath.filter(unit => unit.grade === state.preferences.mathGrade);
+  }
+
+  function gradeOptions() {
+    const units = gradeUnits();
+    const selected = units.find(unit => unit.key === setup.gradeTopic);
+    const difficulty = setup.gradeDifficulty || 'auto';
+    const attempts = Core.reportableAttempts(state).filter(attempt => attempt.mode === 'practice');
+    const latest = new Map();
+    for (const attempt of attempts) {
+      latest.delete(attempt.questionId);
+      latest.set(attempt.questionId, attempt);
+    }
+    const groups = (selected ? [selected] : units).map(unit => {
+      const recent = [...latest.values()].filter(a => unit.basic.includes(a.questionId) || unit.challenge.includes(a.questionId)).slice(-5);
+      const independent = recent.filter(a => a.correct && a.hinted === false).length;
+      const recommendation = recent.length >= 3 && independent / recent.length >= 0.8 ? 'challenge' : 'basic';
+      const tier = difficulty === 'auto' ? recommendation : difficulty;
+      const ids = unit[tier].filter(id => byId.has(id) && !byId.get(id).retired);
+      return {unit, tier, ids};
+    });
+    const ids = groups.flatMap(group => group.ids);
+    return {units, selected, difficulty, groups, ids};
+  }
+
+  function gradePractice() {
+    const {units, selected, difficulty, groups, ids} = gradeOptions();
+    const topics = [['', t('allGradeTopics')], ...units.map(unit => [unit.key, text(unit.label)])];
+    const levels = [['auto', t('gradeAuto')], ['basic', t('gradeBasic')], ['challenge', t('gradeChallenge')]];
+    return `<div class="field-grid practice-fields">
+        ${selectField('difficulty', t('gradeDifficulty'), levels, difficulty)}
+        ${selectField('topic', t('topic'), topics, selected?.key || '')}
+      </div>
+      <div class="setup-info" id="setup-info" role="status">
+        ${groups.map(({unit, tier, ids}) => `<div>${text(unit.label)} · ${t(tier === 'challenge' ? 'gradeChallenge' : 'gradeBasic')} · ${t('questionCount', {n: ids.length})}</div>`).join('')}
+      </div>
+      ${difficulty === 'auto' ? `<p class="field-help">${t('gradeRule')}</p>` : ''}
+      <p class="inline-error" id="practice-error" role="alert" hidden></p>
+      <div class="setup-submit"><button class="button" type="submit" ${ids.length ? '' : 'disabled'}>${t('start')} · ${t('questionCount', {n: ids.length})}</button></div>`;
   }
 
   function renderPrimaryMath() {
@@ -831,9 +895,10 @@
     const science = Science.subjects.includes(subject);
     const english = subject === 'english';
     const placement = Learning.latestPlacement(state, subject);
+    const scoped = math && state.preferences.mathGrade;
     const firstVisit = math && !placement && !state.preferences.mathPlacementDeferred;
     const showIELTS = english && track === 'ielts';
-    const showPractice = !firstVisit && !showIELTS;
+    const showPractice = !scoped && !firstVisit && !showIELTS;
     const pool = showPractice ? Learning.practicePool(state, setup) : [];
     const number = count === 'all' ? pool.length : Math.min(Number(count), pool.length);
     const unfinished = state.active;
@@ -847,7 +912,7 @@
     const countOptions = ['5', '8', '12', '20', 'all'].map(value =>
       [value, value === 'all' ? t('allQuestions') : t('questionCount', { n: value })]);
 
-    return `${heading(t('setupTitle'), t('setupSub'))}
+    return `${scoped ? heading(t('gradeTitle', {grade: gradeName(scoped)}), t('gradeIntro')) : heading(t('setupTitle'), t('setupSub'))}
     <div class="practice-layout">
       ${unfinished ? `<div class="resume-banner">
         <div><strong>${t('unfinished')}</strong><p>${t('progressLabel', {
@@ -857,7 +922,8 @@
       </div>` : ''}
       <form id="practice-form" class="panel configuration">
         <h2>${t('settings')}</h2>
-        <div class="field-grid subject-field">${selectField('subject', t('subject'), subjectOptions, subject)}</div>
+        <div class="field-grid subject-field">${selectField('subject', t('subject'), subjectOptions, subject)}${math ? gradeField() : ''}</div>
+        ${scoped ? gradePractice() : `
         ${english ? `<div class="filters study-tracks">${[['cefr', 'cefrTrack'], ['ielts', 'ieltsTrack']].map(([id, label]) =>
           `<button type="button" class="filter-button ${id === track ? 'active' : ''}" data-action="track" data-track="${id}" aria-pressed="${id === track}">${t(label)}</button>`).join('')}</div>` : ''}
         ${math ? renderPrimaryMath() : ''}
@@ -890,6 +956,7 @@
             <ul>${curricula.map(item => `<li>${text(item.label)}</li>`).join('')}</ul>
           </details>` : ''}
         ` : '<p class="inline-error" id="practice-error" role="alert" hidden></p>'}
+        `}
       </form>
     </div>`;
   }
@@ -1019,7 +1086,10 @@
     const graded = answer !== undefined;
     const primaryUnit = session.subject === 'math' && primaryMath.find(unit =>
       unit.ids.length === session.questionIds.length && unit.ids.every((id, i) => id === session.questionIds[i]));
-    const gradeLabel = primaryUnit && (state.language === 'zh' ? ['一年级','二年级','三年级','四年级','五年级','六年级'][primaryUnit.grade - 1] : 'Grade ' + primaryUnit.grade);
+    const scopedUnit = session.subject === 'math' && session.mode === 'practice' && session.questionIds.length > 1 && gradeMath.find(unit =>
+      (unit.basic.includes(question.id) || unit.challenge.includes(question.id)) &&
+      session.questionIds.every(id => gradeMath.some(other => other.grade === unit.grade && (other.basic.includes(id) || other.challenge.includes(id)))));
+    const gradeLabel = primaryUnit || scopedUnit ? gradeName((primaryUnit || scopedUnit).grade) : '';
     const diagnostic = session.mode === 'diagnostic';
     const delayedFeedback = Core.hasDelayedFeedback(session.mode);
     const hasHint = !delayedFeedback && Boolean(question.hint);
@@ -1064,7 +1134,7 @@
         <div class="progress-fill" style="width:${done / total * 100}%"></div>
       </div>
       <section class="panel question-card">
-        <div class="question-tags"><span class="tag">${text(topics[question.topic])}</span><span class="tag">${escapeHtml(gradeLabel || question.level)}</span>
+        <div class="question-tags"><span class="tag">${text(scopedUnit?.label || topics[question.topic])}</span><span class="tag">${escapeHtml(gradeLabel || question.level)}</span>
           ${question.reviewedSchool ? `<span class="tag">${t('schoolReviewed')}</span>` : ''}
           ${question.ai ? `<span class="tag">${t(accountEnabled ? 'aiPreviewBank' : 'aiGenerated')}</span>` : ''}
           ${question.ai || question.sample || question.format === 'fill' ? `<span class="tag">${t(aiFormats[question.format || 'choice'])}</span>`
@@ -1378,6 +1448,21 @@
   });
   main.addEventListener('change', event => {
     const { id, value } = event.target;
+    if (id === 'math-grade') {
+      cancelAiRequest();
+      commit(current => Core.updatePreferences(current, { mathGrade: value }));
+      setup = { ...setup, subject: 'math', level: 'auto', topic: '', gradeTopic: '', gradeDifficulty: 'auto', curriculum: '' };
+      render();
+      document.getElementById(id)?.focus();
+      return;
+    }
+    if (setup.subject === 'math' && state.preferences.mathGrade && (id === 'topic' || id === 'difficulty')) {
+      if (id === 'topic') setup.gradeTopic = value;
+      else setup.gradeDifficulty = value;
+      render();
+      document.getElementById(id)?.focus();
+      return;
+    }
     if (id === 'plan-goal') {
       document.getElementById('plan-topic').innerHTML = study.planTopicOptions(value);
       return;
@@ -1504,7 +1589,13 @@
     event.preventDefault();
     const submit = event.target.querySelector('button[type="submit"]');
     if (!submit || submit.disabled) return;
-    try { await begin({ ...setup }); }
+    try {
+      if (setup.subject === 'math' && state.preferences.mathGrade) {
+        const {ids} = gradeOptions();
+        if (!ids.length) return reportSetupError(t('noMatch'));
+        await begin({ subject: 'math', ids, count: ids.length });
+      } else await begin({ ...setup });
+    }
     catch (_) { reportSetupError(t('noMatch')); }
   });
   main.addEventListener('click', async event => {
@@ -1780,7 +1871,7 @@
   }
   if (testing) {
     const script = document.createElement('script');
-    script.src = 'tests.js?v=2.34';
+    script.src = 'tests.js?v=2.35';
     document.body.appendChild(script);
   }
 })();

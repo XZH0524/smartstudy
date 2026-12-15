@@ -49,6 +49,7 @@
     const target = typeof value?.ieltsTarget === 'string' ? Number(value.ieltsTarget) : 0;
     return {
       englishLevel: englishLevels.includes(value?.englishLevel) ? value.englishLevel : null,
+      mathGrade: ['1','2','3','4','5','6'].includes(value?.mathGrade) ? value.mathGrade : '',
       mathPlacementDeferred: value?.mathPlacementDeferred === true,
       ieltsTarget: target >= 1 && target <= 9 && Number.isInteger(target * 2) ? target.toFixed(1) : ''
     };

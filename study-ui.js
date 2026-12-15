@@ -395,7 +395,7 @@
     flagExport: ['导出题目问题清单', 'Export question issues']
   };
 
-  function create({ t, text, escapeHtml, button, heading, subjectName, selectField, locale, language }) {
+  function create({ t, text, escapeHtml, button, heading, subjectName, selectField, locale, language, selectedMathGrade }) {
     const sectionStatus = {
       unassessed: 'coachUntested', possible: 'coachPossible', confirmed: 'coachConfirmed',
       verified: 'coachVerified', scheduled: 'coachScheduled', 'foundation-checked': 'coachFoundationChecked'
@@ -563,7 +563,10 @@
       if (plan.bankReview) tasks.push({ label: t('planBankReview', {
         subject: subjects.find(item => item.id === plan.bankReview.subject).label[language()], n: plan.bankReview.count
       }), action: 'plan-review', key: 'bank:' + plan.bankReview.subject, reason: 'planReasonBank' });
-      if (plan.practice) tasks.push({ label: t('planStart', { topic: topics[plan.practice.topic][language()], n: plan.practice.count }),
+      const grade = selectedMathGrade?.();
+      if (grade && plan.practice?.subject === 'math') {
+        tasks.push({ label: t('gradeGo', {grade}), action: 'subject', attrs: 'data-subject="math"', reason: 'gradeReason' });
+      } else if (plan.practice) tasks.push({ label: t('planStart', { topic: topics[plan.practice.topic][language()], n: plan.practice.count }),
         action: 'plan-practice', key: 'practice:' + plan.practice.topic, reason: plan.practiceReason });
       if (active) tasks.unshift({ label: t('resume'), action: 'resume', reason: 'planReasonResume' });
       const [first, ...extra] = tasks;
@@ -590,7 +593,7 @@
           ${plan.deferred.length ? `<ul class="study-skill-list deferred-tasks">${plan.deferred.map(([key, date]) => `<li>
             <span>${deferredLabel(key)} · ${t('planDeferred', { date: formatDate(date) })}</span>
             ${button(t('planRestore'), 'plan-restore', 'ghost', `data-task="${key}"`)}</li>`).join('')}</ul>` : ''}
-          ${plan.placement && plan.slots && !active ? `<div class="study-actions">${button(t('planPlacement', {
+          ${plan.placement && !(grade && plan.placement === 'math') && plan.slots && !active ? `<div class="study-actions">${button(t('planPlacement', {
             subject: subjects.find(item => item.id === plan.placement).label[language()]
           }), 'diagnostic', 'secondary', `data-subject="${plan.placement}"`)}</div>` : ''}
           ${plan.deadlineSoon ? `<p class="field-help">${t('planExamSoon')}</p>` : ''}
