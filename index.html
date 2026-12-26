@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#173b32">
+  <meta name="theme-color" content="#4858df">
   <meta name="description" content="EachVeya 学验共途提供英语、数学、物理、化学与生物练习。">
   <meta name="eachveya-ai-endpoint" content="https://eachveya-ai.eachveya-study.workers.dev/api/generate" data-origin="https://xzh0524.github.io" data-science-ai="disabled">
   <meta property="og:site_name" content="EachVeya">
   <meta property="og:title" content="EachVeya · 学验共途">
   <title>EachVeya · 学验共途</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="eachveya-192.png">
-  <link rel="icon" href="eachveya-192.png">
+  <link rel="manifest" href="manifest.webmanifest?v=2.37">
+  <link rel="apple-touch-icon" href="eachveya-192.png?v=2.37">
+  <link rel="icon" href="eachveya-192.png?v=2.37">
   <script src="install.js?v=1" defer></script>
-  <link rel="stylesheet" href="styles.css?v=2.36">
+  <link rel="stylesheet" href="styles.css?v=2.37">
   <script src="questions.js?v=2.5" defer></script>
   <script src="math-bank.js?v=2" defer></script>
   <script src="english-bank.js?v=2" defer></script>
@@ -42,25 +42,25 @@
   <script src="core.js?v=2.36" defer></script>
   <script src="learning.js?v=2.36" defer></script>
   <script src="study-coach.js?v=2.36" defer></script>
-  <script src="study-ui.js?v=2.36" defer></script>
+  <script src="study-ui.js?v=2.37" defer></script>
   <script src="study-backup.js?v=2.25" defer></script>
   <script src="account.js?v=2" defer></script>
   <script src="feedback-sound.js?v=2.7" defer></script>
-  <script src="app.js?v=2.36" defer></script>
+  <script src="visuals.js?v=2.37" defer></script>
+  <script src="app.js?v=2.37" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main" id="skip-link">跳至主要内容</a>
   <div class="app-shell">
-    <aside class="sidebar">
+    <header class="ev-top"><div class="ev-top-inner">
       <a class="brand" id="brand" href="#home" aria-label="EachVeya 学验共途">
-        <span class="brand-mark" aria-hidden="true">e<span>·</span></span>
-        <span><span class="brand-name">EachVeya</span><span id="brand-local-name" class="brand-local-name" lang="zh-CN">学验共途</span></span>
+        <img width="44" height="44" src="eachveya-192.png?v=2.37" alt="">
+        <span class="brand-name">EachVeya</span><span class="sr-only" id="brand-local-name">学验共途</span>
       </a>
       <nav id="navigation" aria-label="主导航"></nav>
-      <div class="sidebar-bottom"><span class="local-icon" aria-hidden="true">◉</span><p id="local-label"></p><span class="version">v2.36</span></div>
-    </aside>
+      <div class="topbar-actions"><a id="account-link" class="account-link" href="#account" hidden></a><label class="sr-only" for="language" id="language-label">界面语言</label><select id="language"><option value="zh">中文</option><option value="en">English</option></select><button id="sound-toggle" class="sound-toggle" type="button" hidden><span aria-hidden="true">♪</span></button></div>
+    </div></header>
     <div class="workspace">
-      <header class="topbar"><div class="breadcrumb" id="breadcrumb"></div><div class="topbar-actions"><a id="account-link" class="account-link" href="#account" hidden></a><label class="sr-only" for="language" id="language-label">界面语言</label><select id="language"><option value="zh">中文</option><option value="en">English</option></select><button id="sound-toggle" class="sound-toggle" type="button" hidden><span aria-hidden="true">♪</span></button></div></header>
       <main id="main" tabindex="-1">
         <section class="panel configuration" role="status">
           <h1>EachVeya 学验共途</h1>
@@ -68,7 +68,7 @@
           <p lang="en">Loading practice. Refresh this page if it does not continue.</p>
         </section>
       </main>
-      <footer><span id="footer"></span> <button type="button" id="install-app" class="button secondary" aria-controls="install-help" aria-expanded="false" hidden></button><p id="install-help" hidden></p></footer>
+      <footer><div class="local-info"><span id="local-label"></span> · <span class="version">v2.37</span></div><span id="footer"></span> <button type="button" id="install-app" class="button secondary" aria-controls="install-help" aria-expanded="false" hidden></button><p id="install-help" hidden></p></footer>
     </div>
   </div>
   <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>

@@ -309,7 +309,7 @@
     planDeadline: ['考试日期（可选）', 'Exam date (optional)'], planSave: ['保存学习计划', 'Save study plan'],
     planSaved: ['学习计划已保存。', 'Study plan saved.'], planTask: ['今日任务', 'Today’s task'],
     planStart: ['练 {topic} · {n} 题', 'Practise {topic} · {n} questions'], planPlacement: ['做 {subject} 起点测试', 'Take the {subject} placement check'],
-    planDailyTime: ['计划用时 {minutes} 分钟', 'A {minutes}-minute plan'],
+    planDailyTime: ['计划用时 {minutes} 分钟', '{minutes} minutes planned'],
     planProgress: ['今天已作答 {n} 题，目标 {target} 题', '{n} answers today, target {target}'],
     planReview: ['复习 {topic} · {n} 题', 'Review {topic} · {n} questions'],
     planBankReview: ['重做 {subject} 错题 · {n} 题', 'Retry {subject} mistakes · {n} questions'],
@@ -338,7 +338,7 @@
     roadmapPractised: ['练过 {n} 道不同题', '{n} distinct questions tried'],
     roadmapVerified: ['{n} 个子技能通过复测', '{n} skills passed a check'],
     roadmapGuide: ['学这节', 'Guide'],
-    pilotRoute: ['试点学习路线', 'Pilot learning path'],
+    pilotRoute: ['学习路线（试用）', 'Learning path (pilot)'],
     pilotPrerequisites: ['学习顺序', 'Learning sequence'],
     pilotPending: ['题单待复核，试学入口暂未开放。', 'The questions are awaiting review. The pilot is currently closed.'],
     pilotReviewed: ['题单已通过 DeepSeek 复核和程序核对。复测从专项练习完成日算起。', 'DeepSeek review and automated answer checks are complete. Check dates are counted from the day you finish targeted practice.'],
@@ -349,7 +349,7 @@
     pilotGuided: ['看分步例题', 'Read a worked example'],
     pilotPersonalHint: ['根据刚才的作答，先留意这一步', 'From your first answer, review this step'],
     pilotTryExample: ['看完例题后，自己做一遍再继续。', 'After reading the example, try it yourself to continue.'],
-    pilotGoPath: ['回到试点路线', 'Back to the pilot path'],
+    pilotGoPath: ['返回学习路线', 'Back to the learning path'],
     pilotReport: ['试点路线的独立作答', 'Independent answers in the pilot paths'],
     pilotReportBasis: ['按整条路线显示起点、隔天和第 7 天的结果。每次只有 1 道题。', 'See each path’s initial, next-day and Day 7 results. There is one question at each check.'],
     pilotStepBasis: ['每个格子只反映这次的答案。还未完成的复测没有分数。', 'Each result describes this answer only. Unfinished checks have no score.'],
@@ -577,6 +577,33 @@
       };
       const done = Math.min(plan.target, plan.completed);
       const status = plan.completed >= plan.target ? 'planComplete' : plan.slots ? 'planDeferredOnly' : 'planBudgetDone';
+      if (compact) {
+        const art = globalThis.EachVeyaVisuals;
+        const practice = first?.action === 'plan-practice' && plan.practice;
+        const title = active ? t('resumeSubject',{subject:subjectName(active.subject)})
+          : practice ? t('todaySet',{subject:subjectName(practice.subject),topic:topics[practice.topic][language()]})
+          : first ? first.label : t(status);
+        const info = active ? t('progressLabel',{subject:subjectName(active.subject),done:Object.keys(active.answers).length,total:active.questionIds.length})
+          : practice ? t('practiceTime',{n:practice.count, minutes:plan.settings.minutes})
+          : first ? t(first.reason) : t('chooseMore');
+        const action = active ? t('resume') : practice ? t('start') : t('startTask');
+        return `<div class="hero-scene">
+          <div class="hero-copy">
+            <span class="task-chip">${art.icon(active ? 'clock' : 'star')}${t(active ? 'resume' : 'planTask')}</span>
+            <h2>${title}</h2><p>${info}</p>
+            ${first ? button(action + art.icon('arrow'),first.action,'hero-go',first.attrs) : `<a href="#practice" class="button hero-go">${t('planOther')}${art.icon('arrow')}</a>`}
+          </div><div class="mascot" aria-hidden="true">${art.landscape}</div></div>
+          <div class="today-compact">
+            <div class="goal-header"><h2>${t('goalProgress')}</h2><a href="#plan">${t('viewPlan')}${art.icon('next')}</a></div>
+            <div class="goal-body"><div class="goal-ring" style="--turn:${done/plan.target*360}deg"><strong>${done}<small> / ${plan.target}</small></strong></div>
+              <div><strong>${t(done === plan.target ? 'goalDone' : 'goalLeft',{n:plan.target-done})}</strong>
+              <p>${t('planDailyTime',plan.settings)}</p></div>
+            </div>
+            <div class="daily-dots" role="progressbar" aria-label="${t('goalProgress')}" aria-valuemin="0" aria-valuemax="${plan.target}" aria-valuenow="${done}">
+              ${Array.from({length:plan.target},(_,i)=>`<span class="${i<done?'filled':''}"></span>`).join('')}
+            </div>
+          </div>`;
+      }
       return `<section class="today-plan ${compact ? 'today-compact' : 'panel study-panel'}" aria-labelledby="daily-plan-title">
         <div class="daily-top"><div><h2 id="daily-plan-title">${t('planTask')}</h2><p>${t('planDailyTime', plan.settings)}</p></div>
           <strong class="daily-count" aria-hidden="true">${done}<span>/${plan.target}</span></strong></div>
@@ -615,7 +642,7 @@
         item.review.status === 'approved' && item.review.reviewer === 'DeepSeek'));
       return `<section class="study-details pilot-path" id="pilot-path" aria-labelledby="pilot-title">
         <h3 id="pilot-title" tabindex="-1">${t('pilotRoute')} · ${text(topics[route.topic])} · ${escapeHtml(route.level)}</h3>
-        <p class="field-help">${t(approved ? 'pilotReviewed' : 'pilotPending')}</p>
+        
         <ol class="study-skill-list">${Pilot.progress(state, route).map(row => `<li data-pilot-stage="${row.stage.id}">
           <strong>${text(row.stage.label)}</strong>
           ${approved && row.ready ? button(state.active?.subject === subject && Pilot.sessionStage(state.active) === row.stage
@@ -623,7 +650,7 @@
             `data-subject="${subject}" data-stage="${row.stage.id}"`)
             : approved ? `<span class="field-help">${pilotStatus(row)}</span>` : ''}
         </li>`).join('')}</ol>
-        <details class="study-details"><summary>${t('pilotPrerequisites')}</summary><ol>${Pilot.skillPath(route)
+        <details class="study-details"><summary>${t('pilotPrerequisites')}</summary><p class="field-help">${t(approved ? 'pilotReviewed' : 'pilotPending')}</p><ol>${Pilot.skillPath(route)
           .map(skill => `<li>${text(skill.label)}</li>`).join('')}</ol></details>
       </section>`;
     }
@@ -683,17 +710,8 @@
         return [...focuses.map(id => linkToCoach(id)), ...ids.map(id => text(topics[id]))].join(' · ');
       }
       return `${heading(t('plan'), t('planSubtitle'))}
+        <div class="plan-top">
         ${renderToday(plan, state.active)}
-        ${readyChecks.length ? `<section class="panel study-panel"><h2>${t('reportChecks')}</h2><div class="study-actions">
-          ${readyChecks.map(({ route, stage }) => button(`${subjectName(route.subject)} · ${text(stage.label)}`, 'pilot-start', 'secondary',
-            `data-subject="${route.subject}" data-stage="${stage.id}"`)).join('')}
-        </div></section>` : ''}
-        ${renderLessonChecks(plan.nextDay)}
-        <section class="panel study-panel"><h2>${t('evidenceLessons')}</h2><div class="study-actions">
-          ${Object.entries(globalThis.EachVeyaLessons.workshops).map(([subject, label]) =>
-            button(t(label), 'lesson', 'secondary', `data-subject="${subject}"`)).join('')}</div>
-          <p class="field-help">${t('lessonReview')}</p></section>
-        ${renderRoadmap(state, catalog, preferredSubject || settings.goal)}
         <section class="panel study-panel plan-preview">
           <details class="study-details plan-settings"><summary>${t('planSettings')}</summary>
             <form id="plan-form" class="plan-form">
@@ -709,7 +727,19 @@
           <details class="study-details"><summary>${t('planMonth')}</summary><ul class="study-skill-list">${plan.weeks.map(item => `<li><strong>${formatDate(item.from)} – ${formatDate(item.to)}</strong>
             <span>${t('planProposed')} · ${text(topics[item.topic])}</span>${item.scheduled.length ? `<span>${t('planScheduled')} · ${reviews(item.scheduled)}</span>` : ''}</li>`).join('')}</ul></details>
           <a class="button secondary" href="#report">${t('report')}</a>
-        </section>`;
+        </section>
+        </div>
+        ${readyChecks.length ? `<section class="panel study-panel"><h2>${t('reportChecks')}</h2><div class="study-actions">
+          ${readyChecks.map(({ route, stage }) => button(`${subjectName(route.subject)} · ${text(stage.label)}`, 'pilot-start', 'secondary',
+            `data-subject="${route.subject}" data-stage="${stage.id}"`)).join('')}
+        </div></section>` : ''}
+        ${renderLessonChecks(plan.nextDay)}
+        <details class="panel workshops"><summary>${t('evidenceLessons')}</summary><div class="study-actions">
+          ${Object.entries(globalThis.EachVeyaLessons.workshops).map(([subject, label]) =>
+            button(t(label), 'lesson', 'secondary', `data-subject="${subject}"`)).join('')}</div>
+          <p class="field-help">${t('lessonReview')}</p></details>
+        ${renderRoadmap(state, catalog, preferredSubject || settings.goal)}
+`;
     }
 
     function renderCharts(daily, weekly) {

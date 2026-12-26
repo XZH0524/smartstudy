@@ -1,6 +1,6 @@
 // Change the version when the offline shell changes.
 const prefix = 'EachVeya-shell-' + self.registration.scope + '-';
-const cacheName = prefix + '4';
+const cacheName = prefix + '5';
 const home = new URL('./', self.registration.scope).href;
 const index = new URL('index.html', home).href;
 self.addEventListener('install', event => {
@@ -10,7 +10,7 @@ self.addEventListener('install', event => {
     const html = await response.clone().text();
     const assets = Array.from(html.matchAll(/(?:src|href)="([^"#]+\.(?:js|css|png|webmanifest)(?:\?[^"]*)?)"/g), m => new URL(m[1], home).href);
     const cache = await caches.open(cacheName);
-    await cache.addAll([...new Set([...assets, new URL('eachveya-512.png', home).href])].map(url => new Request(url, {cache:'reload'})));
+    await cache.addAll([...new Set([...assets, new URL('eachveya-512.png?v=2.37', home).href])].map(url => new Request(url, {cache:'reload'})));
     await cache.put(index, response);
   })());
 });

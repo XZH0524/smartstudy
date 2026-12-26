@@ -33,7 +33,7 @@
   const availableQuestions = new Set(data?.questions?.filter(question => !question.retired).map(question => question.id));
   const completePilots = typeof Pilot?.stepResults === 'function' && data?.subjects?.every(({ id, available }) =>
     !available || Pilot.routes[id]?.stages.every(stage => stage.items.every(item => availableQuestions.has(item.questionId))));
-  if (!globalThis.EachVeyaMathUnits || !globalThis.EachVeyaKnowledge || !Learning?.pointStats || !completeBank || !completeWorkshops || !completePilots || QuestionVersions?.version !== 7
+  if (!globalThis.EachVeyaVisuals || !globalThis.EachVeyaMathUnits || !globalThis.EachVeyaKnowledge || !Learning?.pointStats || !completeBank || !completeWorkshops || !completePilots || QuestionVersions?.version !== 7
     || Core?.VERSION !== 10 || !Core?.equationStructure || !Core?.readingPassage || !Coach?.changeTaskDate
     || !StudyUI?.hasDialogue || !AI?.ROUND_FORMATS || [Learning, Science, focusSkills, Backup, schoolPractice].some(component => !component)) {
     document.getElementById('language').disabled = true;
@@ -62,7 +62,21 @@
   const storagePrefix = testing ? 'smart-study.tests' : 'smart-study';
   const LEGACY_STORAGE_KEYS = [9, 8, 7, 6, 5, 4, 3, 2, 1].map(version => `${storagePrefix}.v${version}`);
   const STORAGE_KEY = `${storagePrefix}.v${Core.VERSION}`;
+  const Art = globalThis.EachVeyaVisuals;
   const copy = {
+    pickHint: ['选一科，练想学的知识点','Choose a topic to practise'],
+    seeRecords: ['查看记录','View progress'], manageLocal: ['管理本机数据','Manage local data'],
+    subjectRecords: ['各科表现','By subject'], expandHint: ['展开查看知识点','Expand for topic details'],
+    reviewDetails: ['查看作答与解析','Review answer and explanation'],
+    stepNo: ['第 {n} 步','Step {n}'], typeNumber: ['填数字','Number'], typeWord: ['输入答案','Your answer'],
+    isolateTerm: ['移去常数项','Isolate the x term'], solveValue: ['求出 x','Solve for x'],
+    equationTitle: ['解方程','Solve the equation'], practiceExtras: ['起点测试、典型题和专项练习','Placement check, examples and targeted practice'],
+    whySet: ['为什么这样选题？','How are questions selected?'], detailRecord: ['查看近期表现','See recent results'],
+    todaySet: ['{subject} · {topic}', '{subject} · {topic}'], goalProgress:['今日进度','Today’s progress'],
+    viewPlan:['看计划','My plan'], goalLeft:['还差 {n} 题','{n} to go'], goalDone:['今日目标已完成','Goal reached'],
+    chooseMore:['按自己的节奏，想练时再来。','Come back whenever you feel ready.'],
+    resumeSubject:['继续学{subject}','Continue {subject}'], startTask:['开始任务','Start task'],
+    practiceTime:['本轮 {n} 题，自动调整难度。','{n} questions. Difficulty adapts as you practise.'],
     ...StudyUI.copy,
     stepRetry: ['这一步需要再算', 'Recheck this step'],
     answerSound: ['作答音效', 'Answer sounds'],
@@ -92,7 +106,7 @@
     allTopics: ['所有知识点', 'All topics'], autoLevel: ['按知识点推荐', 'Recommended by topic'],
     count: ['题目数量', 'Number of questions'],
     questionCount: ['{n} 题', '{n} questions'], allQuestions: ['全部匹配题目', 'All matching questions'],
-    setupInfo: ['当前匹配 {n} 道，本次练习 {count} 道。优先安排没做过的题，并轮换题型和情境。', '{n} questions match. This set includes {count}, with untried questions and varied tasks first.'],
+    setupInfo: ['当前匹配 {n} 道，本次练习 {count} 道。优先安排新题。', '{n} questions match. This set includes {count}, with untried questions and varied tasks first.'],
 
     scienceScope: ['课程范围', 'Curriculum scope'], generalScience: ['通用科学', 'General science'],
     scopePlanned: ['{course} 专项课程映射待审核。请选择通用科学使用现有题目。', '{course} curriculum mapping is awaiting review. Select General science to use the current bank.'],
@@ -191,7 +205,7 @@
     aiSample: ['用程序模板试做 3 题', 'Try 3 template questions'],
     aiSampleMode: ['程序模板练习', 'Template practice'],
     aiSampleFailed: ['试做暂时无法开始，请稍后再试。', 'The sample could not start. Please try again later.'],
-    numericHelp: ['填写整数、小数或分数，例如 −3、3.0、6/2。', 'Enter a whole number, decimal or fraction, such as −3, 3.0 or 6/2.'],
+    numericHelp: ['可以填整数、小数或分数。', 'Enter a whole number, decimal or fraction, such as −3, 3.0 or 6/2.'],
     textFillHelp: ['按题目要求输入英语单词或短语。', 'Enter an English word or phrase as directed.'],
     textFillLabel: ['在此填空', 'Fill in the blank'],
     textFillInvalid: ['请在空格中填入英语单词或短语。', 'Fill in the blank with an English word or phrase.'],
@@ -367,6 +381,7 @@
   }
   function render() {
     const page = route();
+    main.dataset.page = page;
     displayedDay = Core.localDate(new Date());
     const chinese = state.language === 'zh';
     document.documentElement.lang = chinese ? 'zh-CN' : 'en';
@@ -381,14 +396,14 @@
     navigation.setAttribute('aria-label', t('navigation'));
     const count = Core.getMistakes(state, questions).length;
     const parent = ({ result: 'practice', coach: 'mistakes', report: 'records' })[page] || page;
-    navigation.innerHTML = [['home', '⌂'], ['practice', '▤'], ['plan', '□'], ['mistakes', '▧'], ['records', '▥']].map(([id, icon]) => `<a class="nav-link ${parent === id ? 'active' : ''}" href="#${id}" ${page === id ? 'aria-current="page"' : ''}><span class="nav-icon" aria-hidden="true">${icon}</span><span>${t(id)}</span>${id === 'mistakes' && count ? `<span class="nav-count">${count}</span>` : ''}</a>`).join('');
+    navigation.innerHTML = ['home','practice','plan','mistakes','records'].map(id => `<a class="nav-link ${parent === id ? 'active' : ''}" href="#${id}" ${page === id ? 'aria-current="page"' : ''}><span class="nav-icon" aria-hidden="true">${Art.icon(id)}</span><span>${t(id)}</span>${id === 'mistakes' && count ? `<span class="nav-count">${count}</span>` : ''}</a>`).join('');
     document.getElementById('local-label').innerHTML = account ? t('accountLocal', { tier: copy[account.tier === 'plus' ? 'accountPlus' : 'accountFree'][chinese ? 0 : 1] }) : t('local');
     if (accountEnabled) document.querySelector('.version').innerHTML = t('previewVersion');
     const accountLink = document.getElementById('account-link');
     accountLink.hidden = !accountEnabled;
     accountLink.innerHTML = t(account ? 'account' : 'accountLogin');
     document.getElementById('footer').innerHTML = `${t('brand')} · ${t('disciplines')}`;
-    document.getElementById('breadcrumb').innerHTML = `${brandName} &nbsp; / &nbsp; ${t(page)}`;
+
     document.title = `${t(page)} · ${t('brand')}`;
     if (page === 'home') main.innerHTML = renderHome();
     if (page === 'practice') {
@@ -613,6 +628,7 @@
   }
 
   function renderSoundToggle() {
+    soundButton.innerHTML = Art.icon(Sound?.enabled() ? 'sound' : 'quiet');
     soundButton.hidden = !Sound;
     if (!Sound) return;
     soundButton.setAttribute('aria-label', t('answerSound'));
@@ -620,25 +636,35 @@
     soundButton.title = t(Sound.enabled() ? 'answerSoundOn' : 'answerSoundOff');
   }
 
+  function renderSummary(stats) {
+    const stat = (title, value, symbol, page) => `<a class="stat" href="#${page === "records" && route() === "records" ? "report" : page}">
+      <span class="stat-icon">${Art.icon(symbol)}</span>
+      <span><span class="stat-label">${t(title)}</span><strong class="stat-value">${value}</strong></span>
+      ${Art.icon('next')}</a>`;
+    return `<section class="stats-grid" aria-label="${t('workspace')}">
+      ${stat('answered',stats.total, 'practice','records')}
+      ${stat('accuracy',stats.accuracy === null ? t('noData') : stats.accuracy + '%','target','report')}
+      ${stat('pending',stats.mistakes,'mistakes','mistakes')}
+    </section>`;
+  }
+
   function renderHome() {
     const stats = Core.getStats(state, questions);
-
-    const statCard = (label, value, unit, icon) => `<div class="stat"><div><p class="stat-label">${t(label)}</p><div class="stat-value">${value}${unit ? `<span class="stat-unit">${unit}</span>` : ''}</div></div><span class="stat-icon" aria-hidden="true">${icon}</span></div>`;
-    const days = Core.dailyStats(state);
-    const max = Math.max(5, ...days.map(day => day.total));
-    return `${heading(t('brand'), t('welcomeSub'))}
-      <section class="hero"><div class="hero-copy"><h2>${t('heroTitle')}</h2><p>${t('heroText')}</p>
-        ${button(t('chooseSubject'), 'setup', 'secondary')}</div>
-        ${study.renderToday(Coach.learningPlan(state, questions), state.active, true)}</section>
-      <section class="stats-grid" aria-label="${t('workspace')}">${statCard('answered', stats.total, t('questionsUnit'), '▤')}${statCard('accuracy', stats.accuracy === null ? '—' : `${stats.accuracy}%`, stats.accuracy === null ? t('noData') : '', '◎')}${statCard('pending', stats.mistakes, t('questionsUnit'), '▧')}</section>
-      <section><div class="section-heading"><h2>${t('subjects')}</h2><span class="section-note">${t('available', { n: subjects.filter(subject => subject.available).length })}</span></div><div class="subject-grid">${subjects.filter(subject => subject.available).map(subject => {
-        const stats = Core.getStats(state, questions, subject.id);
-        const total = bank.filter(question => question.subject === subject.id && !question.retired && !question.diagnosticOnly && (!question.focusOnly || question.knowledge.foundation)).length;
-        return `<article class="subject-card ${subject.id}"><div class="subject-top"><span class="subject-symbol" aria-hidden="true">${subject.symbol}</span><span class="subject-meta">${t('questionBank', { n: total })}</span></div><h3>${text(subject.label)}</h3><p class="subject-description">${text(subject.description)}</p><div class="subject-footer"><span class="subject-coverage">${t('coverage', { n: stats.total })}</span>${button(t('start'), 'subject', 'secondary', `data-subject="${subject.id}"`)}</div></article>`;
-      }).join('')}</div></section>
-      <div class="lower-grid"><section class="panel"><div class="section-heading"><h2>${t('activity')}</h2><span class="section-note">${t('lastWeek')}</span></div><div class="week-chart">${days.map((day, index) => `<div class="chart-column ${index === 6 ? 'today' : ''}" aria-label="${escapeHtml(day.date.toLocaleDateString(locale()))} ${t('questionCount', { n: day.total })}"><span class="bar-number">${day.total}</span><span class="bar-space"><span class="bar" style="height:${Math.max(3, day.total / max * 100)}%"></span></span><span>${index === 6 ? t('today') : escapeHtml(day.date.toLocaleDateString(locale(), { weekday: 'short' }))}</span></div>`).join('')}</div></section>
-      <section class="panel study-panel"><h2>${t('report')}</h2><p>${t('reportIntro')}</p><a class="button secondary" href="#report">${t('report')}</a></section></div>
-      ${account ? '' : `<div class="reset-area"><button class="text-button" data-action="clear">${t('clearData')}</button></div>`}`;
+    return `<div class="page-heading welcome"><div><h1>${t('brand')}</h1><p class="subtitle">${t('welcomeSub')}</p></div></div>
+      <section class="hero">${study.renderToday(Coach.learningPlan(state, questions), state.active, true)}</section>
+      <section class="subject-picker"><div class="section-heading"><h2>${t('chooseSubject')}</h2><span class="section-note">${t('pickHint')}</span></div>
+        <div class="subject-grid">${subjects.filter(s => s.available).map(subject => {
+          const total = bank.filter(q => q.subject === subject.id && !q.retired && !q.diagnosticOnly && (!q.focusOnly || q.knowledge.foundation)).length;
+          return `<article class="subject-card ${subject.id}">
+            <button type="button" data-action="subject" data-subject="${subject.id}">
+              ${Art.subject(subject.id)}<span><strong>${text(subject.label)}</strong><small>${t('questionBank',{n:total})}</small></span>
+              ${Art.icon('next')}
+            </button></article>`;
+        }).join('')}</div></section>
+      <section class="home-overview"><div class="section-heading"><h2>${t('workspace')}</h2>
+        <a href="#records">${t('seeRecords')}${Art.icon('arrow')}</a></div>${renderSummary(stats)}</section>
+      ${account ? '' : `<details class="reset-area"><summary>${t('manageLocal')}</summary><a href="#records/backup">${t('backups')}</a>
+        <button class="text-button" data-action="clear">${t('clearData')}</button></details>`}`;
   }
 
   function selectField(id, label, options, selectedValue) {
@@ -783,7 +809,7 @@
     return `<aside class="adaptive-note" aria-live="polite">
       <strong>${t(weak.length ? 'extraPractice' : 'adaptivePractice')}</strong>
       ${weak.length ? `<ul>${weak.map(row => `<li>${text(row.label)} · ${t('correctFraction', row)} (${Math.round(100 * row.accuracy)}%)</li>`).join('')}</ul>` : ''}
-      <p>${t('adaptiveRule')}</p>
+      <details><summary>${t('whySet')}</summary><p>${t('adaptiveRule')}</p></details>
     </aside>`;
   }
 
@@ -821,7 +847,10 @@
         })}</p></div>${button(t('resume'), 'resume')}
       </div>` : ''}
       <form id="practice-form" class="panel configuration">
-        <h2>${t('settings')}</h2>
+        <div class="start-row">
+          <h2>${Art.subject(subject)}${subjectName(subject)}</h2>
+          ${showPractice ? `<button class="button" type="submit" ${!pool.length ? 'disabled' : ''}>${t('start')}${pool.length?' · '+t('questionCount',{n:number}):''}</button>` : ''}
+        </div>
         <div class="field-grid subject-field">${selectField('subject', t('subject'), subjectOptions, subject)}</div>
         ${english ? `<div class="filters study-tracks">${[['cefr', 'cefrTrack'], ['ielts', 'ieltsTrack']].map(([id, label]) =>
           `<button type="button" class="filter-button ${id === track ? 'active' : ''}" data-action="track" data-track="${id}" aria-pressed="${id === track}">${t(label)}</button>`).join('')}</div>` : ''}
@@ -840,13 +869,14 @@
             ? t('setupInfo', { n: pool.length, count: number })
             : science && curriculum ? t('scopePlanned', { course: curricula.find(course => course.id === curriculum)?.label[state.language] || curriculum }) : t('emptyMatch')}</p>
           <p class="inline-error" id="practice-error" role="alert" hidden></p>
-          <div class="setup-submit"><button class="button" type="submit" ${!pool.length ? 'disabled' : ''}>${t('start')}</button></div>
+          <details class="practice-extras"><summary>${t('practiceExtras')}</summary>
           ${renderPlacementPanel(subject, placement)}
         ${!showIELTS && !curriculum ? renderSchoolSets(subject) : ''}
         ${!showIELTS && !curriculum && !topic ? renderStarterPair(subject, !placement) : ''}
         ${!showIELTS && !curriculum ? `<div class="inline-actions">
           ${button(t(Lessons.workshops[subject]), 'lesson', 'secondary', `data-subject="${subject}"`)}
         </div>` : ''}
+          </details>
           ${math && (!setup.point || setup.point.endsWith('/equations')) ? renderAiPanel() : ''}
           ${science && !curriculum ? renderSciencePanel() : ''}
           ${math ? `<details class="curriculum-plan">
@@ -861,36 +891,38 @@
 
   function renderRecords() {
     const rows = Learning.topicProgress(state);
-    const mathTopics = topicsBySubject.math.filter(topic => rows[topic].total > 0);
-    const englishTopics = topicsBySubject.english.filter(topic => rows[topic].total > 0);
-    const empty = `<p class="records-note">${t('recordEmpty')}</p>`;
-    const tools = `<div class="study-actions record-actions"><a class="button secondary" href="#report">${t('report')}</a></div>`;
-    const scienceRecords = Science.subjects.map(subject => {
-      const measured = topicsBySubject[subject].filter(topic => rows[topic].total);
-      if (!measured.length) return '';
-      const profile = Learning.subjectProfile(state, subject);
-      return `<section class="records-section" aria-labelledby="records-${subject}"><div class="section-heading"><h2 id="records-${subject}">${subjectName(subject)}</h2></div>
-        <p class="records-note">${t('scienceEvidence')}</p><div class="records-grid">${measured.map(topic => renderTopicRecord(subject, topic, rows[topic], profile[topic])).join('')}</div></section>`;
+    const stats = Core.getStats(state,questions);
+    const days = Core.dailyStats(state);
+    const max = Math.max(5,...days.map(day=>day.total));
+    const tools = study.renderBackup(backupStatus,state.flags);
+    if (!stats.total) return `${heading(t('recordTitle'))}<p class="records-note empty-progress">${t('recordEmpty')}</p>
+      <div class="empty-links">${button(t('start'),'setup')}<a href="#report">${t('report')}</a></div>${tools}`;
+    const measured = subjects.filter(s=>s.available && topicsBySubject[s.id].some(id=>rows[id].total));
+    const sections = measured.map(({id:subject})=>{
+      const topics = topicsBySubject[subject].filter(id=>rows[id].total);
+      const profile = Learning.subjectProfile(state,subject);
+      const data = Core.getStats(state,questions,subject);
+      const english = subject==='english' && Learning.latestPlacement(state,subject);
+      return `<details class="records-section" data-subject="${subject}" ${measured.length===1?'open':''}>
+        <summary>${Art.subject(subject)}<strong>${subjectName(subject)}</strong>
+          <span>${t('coverage',{n:data.total})} · ${data.accuracy}%</span></summary>
+        ${english ? `<p class="records-note">${t('singleEnglish',{level:english.level})}</p>`:''}
+        ${subject==='english' && state.preferences.ieltsTarget ? `<p class="records-note">${t('targetSummary',{band:state.preferences.ieltsTarget})}</p>`:''}
+        <div class="records-grid">${topics.map(id=>renderTopicRecord(subject,id,rows[id],profile[id])).join('')}</div>
+        ${subject==='math'||Science.subjects.includes(subject)?`<p class="records-note">${t(subject==='math'?'evidenceNote':'scienceEvidence')}</p>`:''}
+      </details>`;
     }).join('');
-    if (!mathTopics.length && !englishTopics.length && !scienceRecords) return `${heading(t('recordTitle'))}${empty}${tools}${study.renderBackup(backupStatus, state.flags)}`;
-
-    const math = Learning.mathProfile(state);
-    const english = Learning.latestPlacement(state, 'english');
-    const englishLevels = Learning.englishProfile(state, english);
-
-    const ieltsTarget = state.preferences.ieltsTarget;
-    return `${heading(t('recordTitle'), t('recordSubtitle'))}${tools}
-      <section class="records-section" aria-labelledby="math-records">
-        <div class="section-heading"><h2 id="math-records">${subjectName('math')}</h2></div>
-        ${mathTopics.length ? `<p class="records-note">${t('evidenceNote')}</p>
-          <div class="records-grid">${mathTopics.map(topic => renderTopicRecord('math', topic, rows[topic], math[topic])).join('')}</div>` : empty}
-      </section>
-      <section class="records-section" aria-labelledby="english-records">
-        <div class="section-heading"><h2 id="english-records">${subjectName('english')}</h2></div>
-        ${english ? `<p class="records-note">${t('singleEnglish', { level: english.level })}</p>` : ''}
-        ${ieltsTarget ? `<p class="records-note">${t('targetSummary', { band: ieltsTarget })}</p>` : ''}
-        ${englishTopics.length ? `<div class="records-grid">${englishTopics.map(topic => renderTopicRecord('english', topic, rows[topic], englishLevels[topic])).join('')}</div>` : empty}
-      </section>${scienceRecords}${renderArchivedAnswers()}${study.renderBackup(backupStatus, state.flags)}`;
+    return `${heading(t('recordTitle'))}
+      <div class="records-overview">${renderSummary(stats)}
+        <div class="panel history-plot"><div class="section-heading"><h2>${t('activity')}</h2>
+          <a href="#report">${t('report')}${Art.icon('arrow')}</a></div>
+          <div class="week-chart">${days.map((day,index)=>`<div class="chart-column ${index===6?'today':''}">
+            <span class="bar-number">${day.total}</span><span class="bar-space"><span class="bar" style="height:${day.total/max*100}%"></span></span>
+            <span>${index===6?t('today'):escapeHtml(day.date.toLocaleDateString(locale(),{weekday:'short'}))}</span></div>`).join('')}</div>
+        </div>
+      </div>
+      <div class="section-heading"><h2>${t('subjectRecords')}</h2><span class="section-note">${t('expandHint')}</span></div>
+      ${sections}${renderArchivedAnswers()}${tools}`;
   }
 
   function renderArchivedAnswers() {
@@ -914,11 +946,12 @@
       <div class="topic-record-heading"><h3>${text(topics[topic])}</h3>${status ? `<span class="tag">${status}</span>` : ''}</div>
       <p>${t('recordTotals', row)}</p>
       ${Science.subjects.includes(subject) ? `<p class="field-help">${profile.retained ? t('scienceRetained', { level: profile.retained }) : t('scienceUnverified')}</p>` : ''}
-      <dl class="record-periods">${period('recentPeriod', row.recent)}${period('earlierPeriod', row.previous)}</dl>
+      <details class="result-evidence"><summary>${t('detailRecord')}</summary><dl class="record-periods">${period('recentPeriod', row.recent)}${period('earlierPeriod', row.previous)}</dl>
       ${profile?.lastBatch ? `<p class="field-help">${t('batchEvidence', profile.lastBatch)}</p>` : ''}
       ${profile?.lastBatch?.pacedRecheck ? `<p class="field-help">${t('paceRecheck')}</p>` : ''}
       ${profile?.equationEvidence && profile.evidence ? `<p class="field-help">${t('equationEvidence', profile.equationEvidence)}</p>`
         : profile?.evidence ? `<p class="field-help">${t(topic === 'reading' ? 'readingEvidence' : 'evidenceProgress', { n: profile.evidence, total: Learning.EVIDENCE_COUNT })}</p>` : ''}
+      </details>
       ${button(t('practiceTopic'), 'topic-practice', 'secondary', `data-subject="${subject}" data-topic="${topic}"`)}
     </article>`;
   }
@@ -958,19 +991,37 @@
       ${text(question.explanation)}${attempt.hinted ? `<br><strong>${t('hintUsed')}</strong>` : ''}</p>${study.renderEvidence(question)}`;
   }
 
+  // Keep the bank and stored responses unchanged. A blank is the actual input, not a separate glyph.
+  const pilotEquations = {
+    'pilot-equation-entry': ['3x + 4 = 25','3x'],
+    'pilot-equation-next': ['31 = 5x + 6','5x'],
+    'pilot-equation-seven@2': ['34 − 4x = 10','−4x']
+  };
+
   function renderNumericFields(question, response, graded, score, hideSolution = false) {
     const textAnswer = question.fields.some(field => field.type === 'text');
-    return `<form id="numeric-answer-form" aria-labelledby="question-title" novalidate>
-      ${!graded ? `<p class="question-hint" id="numeric-help">${t(textAnswer ? 'textFillHelp' : 'numericHelp')}</p>` : ''}
-      <div class="numeric-fields">${question.fields.map((field, index) => `<div class="field">
-        <label for="numeric-${index}">${field.type === 'text' ? t('textFillLabel') : text(field.label)}</label>
-        <input id="numeric-${index}" name="answer-${index}" class="numeric-input" data-numeric-input type="text"
-          ${field.type === 'text' ? '' : 'inputmode="decimal"'}
-          autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="${Core.fieldInputLimit(field)}"
-          value="${escapeHtml(response[index] ?? '')}" ${graded ? 'readonly' : 'aria-describedby="numeric-help"'}>
+    const multi = question.fields.length > 1;
+    const equation = pilotEquations[question.id];
+    const fields = question.fields.map((field, index) => {
+      const written = field.type === 'text';
+      const raw = written ? t('textFillLabel') : text(field.label);
+      const label = equation ? (index ? 'x' : equation[1]) + ' = □' : raw.replace(/^(第\s*\d+\s*步|Step\s*\d+)\s*[·.:：-]\s*/i,'');
+      const [left, unit=''] = label.split('□');
+      const purpose = equation ? t(index ? 'solveValue' : 'isolateTerm') : '';
+      const step = multi ? t('stepNo',{n:index+1}) : '';
+      const input = `<input id="numeric-${index}" name="answer-${index}" class="numeric-input" data-numeric-input type="text"
+        ${written ? '' : 'inputmode="decimal"'} autocomplete="off" autocapitalize="off" spellcheck="false"
+        placeholder="${t(written ? 'typeWord' : 'typeNumber')}" maxlength="${Core.fieldInputLimit(field)}"
+        value="${escapeHtml(response[index] ?? '')}" ${graded ? 'readonly' : 'aria-describedby="numeric-help"'}>`;
+      return `<div class="answer-step ${written?'written':''}">
+        <label for="numeric-${index}">${multi ? `<span class="step-no">${step}</span>` : ''}${purpose ? `<span class="step-purpose">${purpose}</span>` : ''}<span class="step-expression"><span>${left.trim()}</span>${input}${unit.trim() ? `<span class="field-unit">${unit.trim()}</span>` : ''}</span></label>
         ${score ? `<span class="numeric-mark ${score.marks[index] ? 'score-ok' : 'score-error'}">${score.marks[index]
-          ? t('numericMarkCorrect') : hideSolution ? t('stepRetry') : t('numericMarkExpected', { value: field.expected })}</span>` : ''}
-      </div>`).join('')}</div>
+          ? t('numericMarkCorrect') : hideSolution ? t('stepRetry') : t('numericMarkExpected',{ value:field.expected })}</span>` : ''}
+      </div>`;
+    }).join('');
+    return `<form id="numeric-answer-form" aria-labelledby="question-title" novalidate>
+      <div class="numeric-fields ${multi ? 'multi' : ''}">${fields}</div>
+      ${!graded ? `<p class="question-hint" id="numeric-help">${t(textAnswer ? 'textFillHelp' : 'numericHelp')}</p>` : ''}
       <p id="numeric-error" class="inline-error" role="alert" hidden>${t(textAnswer ? 'textFillInvalid' : 'numericInvalid')}</p>
     </form>`;
   }
@@ -1019,7 +1070,7 @@
       </div>`;
     const exit = pilotStage ? button(t('pilotGoPath'), 'pilot-path', 'ghost', `data-subject="${session.subject}"`) : button(t('exit'), 'home', 'ghost');
     return `<div class="page-heading"><div><p class="eyebrow">${pilotStage ? text(pilotStage.label) : modeLabel(session.mode, question)}</p><h1>${subjectName(session.subject)}</h1></div>${exit}</div>
-    <div class="practice-layout">
+    <div class="practice-layout answer-layout">
       <div class="question-top"><span>${t('progress', { current: session.index + 1, total })}</span>
         <span>${t('progressLabel', { subject: subjects.find(item => item.id === session.subject).label[state.language], done, total })}</span></div>
       <div class="progress" role="progressbar" aria-label="${t('answered')}" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}">
@@ -1033,7 +1084,7 @@
             : question.skill ? `<span class="tag">${text(skills[question.skill])}</span>` : ''}</div>
         ${renderMaterial(question.material, true)}
         ${pilotStage?.id === 'lesson' ? renderPilotLesson(session.subject, question) : ''}
-        <h2 id="question-title" class="question-title">${text(question.prompt)}</h2>
+        <h2 id="question-title" class="question-title">${pilotEquations[question.id] ? t('equationTitle') + '<span class="equation-display">' + pilotEquations[question.id][0] + '</span>' : text(question.prompt)}</h2>
         ${question.retired ? `<p class="field-help">${t('archivedQuestion')}</p>` : ''}
         ${question.fields ? renderNumericFields(question, choice || [], graded, showGrade ? score : null, guidedMiss)
           : `<div class="options" role="radiogroup" aria-labelledby="question-title">${options}</div>`}
@@ -1071,20 +1122,37 @@
   function renderMistakes() {
     const mistakes = Core.getMistakes(state, questions);
     const nextDay = Coach.lessonChecks(state, questions);
+    const available = subjects.filter(s => s.available && mistakes.some(m=>m.question.subject===s.id));
+    if (!available.some(s=>s.id===mistakeFilter)) mistakeFilter='all';
     const filtered = mistakes.filter(item => mistakeFilter === 'all' || item.question.subject === mistakeFilter);
-    const reviewButtons = subjects.filter(subject => subject.available && (mistakeFilter === 'all' || mistakeFilter === subject.id)).map(subject => {
-      const count = mistakes.filter(item => !item.question.retired && item.question.subject === subject.id).length;
-      return count ? button(t('reviewSubject', { subject: subject.label[state.language], n: count }), 'review', '', `data-subject="${subject.id}"`) : '';
-    }).join('');
-    return `${heading(t('mistakesTitle'), t('mistakesSub'))}<div class="filters">${['all', ...subjects.filter(subject => subject.available).map(subject => subject.id)].map(id => `<button class="filter-button ${mistakeFilter === id ? 'active' : ''}" data-action="filter" data-filter="${id}" aria-pressed="${mistakeFilter === id}">${id === 'all' ? t('allSubjects') : subjectName(id)}</button>`).join('')}</div>
-      <div class="review-actions">${reviewButtons}<a class="button secondary" href="#coach">${t('coach')}</a></div>
-      ${filtered.length ? `<div class="mistake-list">${filtered.map(({ question, attempt, wrongCount }) => `<article class="mistake-card">
-        <div class="mistake-meta"><span>${subjectName(question.subject)} · ${text(topics[question.topic])}</span><span>${t('wrongCount', { n: wrongCount })}</span></div>
-        <h3>${text(question.prompt)}</h3>${renderMaterial(question.material)}<p class="mistake-answer">${t('yourAnswer', { answer: answerLabel(question, Core.responseOf(attempt)) })}</p>
-        ${question.retired ? `<p class="field-help">${t('archivedQuestion')}</p>` : study.renderClue(question, attempt, nextDay)}
-        <details><summary>${t('explanation')}</summary><p><strong>${t('rightAnswer', { answer: expectedLabel(question) })}</strong><br>${text(question.explanation)}</p></details>
-        <div class="question-bottom"><span class="section-note">${escapeHtml(new Date(attempt.at).toLocaleDateString(locale()))}</span>${question.retired ? '' : button(t('reviewOne'), 'review-one', 'secondary', `data-id="${question.id}"`)}</div>
-      </article>`).join('')}</div>` : `<section class="panel empty-state"><span class="empty-symbol" aria-hidden="true">✓</span><h2>${t('emptyTitle')}</h2><p>${t('emptyText')}</p>${button(t('start'), 'setup')}</section>`}`;
+    const counts = new Map(available.map(s=>[s.id,filtered.filter(m=>!m.question.retired && m.question.subject===s.id).length]));
+    const next = [...counts].sort((a,b)=>b[1]-a[1])[0];
+    if (!mistakes.length) return `${heading(t('mistakes'))}<section class="panel empty-state">
+      ${Art.icon('star')}<h2>${t('emptyTitle')}</h2><p>${t('emptyText')}</p>${button(t('start'),'setup')}</section>
+      <a class="coach-link" href="#coach">${t('coach')}${Art.icon('arrow')}</a>`;
+    return `${heading(t('mistakes'),t('mistakesSub'))}
+      <div class="review-actions">
+        ${next?.[1] ? button(t('reviewSubject',{subject:subjectName(next[0]),n:next[1]})+Art.icon('arrow'),'review','',`data-subject="${next[0]}"`) : ''}
+        <a class="coach-link" href="#coach">${t('coach')}${Art.icon('arrow')}</a>
+      </div>
+      <div class="filters">${['all',...available.map(s=>s.id)].map(id=>{
+        const n = id==='all'?mistakes.length:mistakes.filter(m=>m.question.subject===id).length;
+        return `<button class="filter-button ${mistakeFilter===id?'active':''}" data-action="filter" data-filter="${id}" aria-pressed="${mistakeFilter===id}">${id==='all'?t('allSubjects'):subjectName(id)} · ${n}</button>`;
+      }).join('')}</div>
+      <div class="mistake-list">${filtered.map(({question,attempt,wrongCount})=>`<article class="mistake-card">
+        <div class="mistake-meta"><span>${subjectName(question.subject)} · ${text(question.knowledge.label)}</span>
+          <span>${t('wrongCount',{n:wrongCount})} · ${escapeHtml(new Date(attempt.at).toLocaleDateString(locale()))}</span></div>
+        <h3>${text(question.prompt)}</h3>
+        ${renderMaterial(question.material)}
+        <div class="review-line">
+          ${question.retired?`<p class="field-help">${t('archivedQuestion')}</p>`:button(t('reviewOne'),'review-one','secondary',`data-id="${question.id}"`)}
+          <details class="review-explain"><summary>${t('reviewDetails')}</summary>
+            <p class="mistake-answer">${t('yourAnswer',{answer:answerLabel(question,Core.responseOf(attempt))})}</p>
+            ${question.retired?'':study.renderClue(question,attempt,nextDay)}
+            <p><strong>${t('rightAnswer',{answer:expectedLabel(question)})}</strong><br>${text(question.explanation)}</p>
+          </details>
+        </div>
+      </article>`).join('')}</div>`;
   }
 
   function renderPlacementResult(result) {
@@ -1709,7 +1777,7 @@
     const checks = section && document.getElementById(section);
     if (checks) { checks.focus(); return; }
     window.scrollTo(0, 0);
-    main.focus();
+    main.focus({ preventScroll: true });
   });
   document.addEventListener('visibilitychange', () => {
     syncQuestionClock();
@@ -1736,7 +1804,7 @@
   }
   if (testing) {
     const script = document.createElement('script');
-    script.src = 'tests.js?v=2.36';
+    script.src = 'tests.js?v=2.37';
     document.body.appendChild(script);
   }
 })();

@@ -1188,6 +1188,8 @@
   const submitForm = () => click('#practice-form button[type="submit"]');
 
   async function go(hash, selector) {
+    // Space out scripted navigations so Chromium does not throttle hash changes on long suites.
+    await new Promise(resolve => setTimeout(resolve, 160));
     location.hash = hash;
     await waitElement(selector);
   }
@@ -1210,6 +1212,81 @@
     await waitElement('#practice-form');
     equal(element('#subject').value, subject);
   }
+
+  await test('首页突出一个今日任务，科目整卡可点，五个导航入口带图标和名称', async () => {
+    await resetUi();
+    equal(document.querySelectorAll('.hero .hero-go').length, 1);
+    equal(document.querySelectorAll('#navigation .nav-link svg').length, 5);
+    equal(document.querySelectorAll('.subject-card button[data-subject]').length, 5);
+    assert(element('.brand img').getAttribute('src').startsWith('eachveya-192.png'));
+    assert(element('.hero .mascot svg'));
+    click('.subject-card.math button');
+    await waitElement('#practice-form');
+    equal(element('#subject').value,'math');
+    assert(!element('.practice-extras').open);
+    element('.practice-extras').open=true;
+    assert(element('.practice-extras [data-action="diagnostic"]'));
+    fitsViewport();
+    await resetUi();
+  });
+
+  await test('原题分步输入紧跟 3x 和 x，切换语言保留输入，未交卷不泄露答案', async () => {
+    await resetUi();
+    const pilot = globalThis.EachVeyaPilot, route=pilot.routes.math;
+    const initial=pilot.start(Core.createState(),questions,route,route.stages[0]);
+    Core.saveState(localStorage,key,initial);
+    replayStorage(key);
+    await go('practice','#numeric-1');
+    equal(element('.equation-display').textContent,'3x + 4 = 25');
+    equal(document.querySelectorAll('.answer-step').length,2);
+    for(const [i,expression] of ['3x =','x ='].entries()){
+      const input=element('#numeric-'+i);
+      const label=element('label[for="numeric-'+i+'"]');
+      assert(label.contains(input));
+      equal(label.querySelector('.step-expression span').textContent,expression);
+      assert(!label.textContent.includes('□') && !input.value);
+      equal(label.querySelector('.step-no').textContent,'第 '+(i+1)+' 步');
+    }
+    const top=i=>element('#numeric-'+i).getBoundingClientRect();
+    if(top(0).height) assert(top(1).top>=top(0).bottom,'Steps must be on separate lines');
+    element('#numeric-0').value='21';
+    element('#numeric-0').dispatchEvent(new Event('input',{bubbles:true}));
+    change('language','en');
+    equal(element('#numeric-0').value,'21');
+    equal(element('.step-no').textContent,'Step 1');
+    equal(element('#numeric-1').value,'');
+    assert(!document.querySelector('.numeric-mark, .answer-line'));
+    fitsViewport();
+    await resetUi();
+  });
+
+  await test('错题按科目筛选、展开解析和单科重练，学习记录按有数据的科目展开', async () => {
+    await resetUi();
+    let sample=answerPractice(Core.createState(),['ma-a01','ma-g01'],[false,false]);
+    sample=answerPractice(sample,['en-g01'],[false]);
+    Core.saveState(localStorage,key,sample);
+    replayStorage(key);
+    await go('records','.records-section');
+    equal(document.querySelectorAll('.records-section').length,2);
+    const math=element('.records-section[data-subject="math"]');
+    assert(!math.open);
+    math.open=true;
+    equal(math.querySelectorAll('.topic-record').length,2);
+    fitsViewport();
+    await go('mistakes','.mistake-card');
+    equal(document.querySelectorAll('.review-actions [data-action="review"]').length,1);
+    equal(element('.review-actions [data-action="review"]').dataset.subject,'math');
+    click('[data-filter="english"]');
+    equal(document.querySelectorAll('.mistake-card').length,1);
+    assert(!element('.review-explain').open);
+    element('.review-explain').open=true;
+    assert(element('.review-explain .mistake-answer'));
+    fitsViewport();
+    click('[data-action="review"]');
+    await waitElement('#question-title');
+    equal(read().active.questionIds,['en-g01']);
+    await resetUi();
+  });
 
   await test('五科知识路线显示试点步骤、前置技能和真实审核状态', async () => {
     await resetUi();
@@ -1843,7 +1920,8 @@
     assert(algebra.textContent.includes('Placement check suggests L4'));
     assert(geometry.textContent.includes('Placement check suggests L2'));
     assert(algebra.textContent.includes('2/2 correct'));
-    equal(element('#english-records').closest('section').querySelector('.records-note').textContent, 'Not started yet');
+    equal(document.querySelectorAll('.records-section').length,1);
+    assert(element('.records-section summary').textContent.includes('Math'));
     equal(document.querySelectorAll('.topic-record').length, 5);
     assert(!algebra.textContent.includes('0/5'));
     fitsViewport();
@@ -2715,7 +2793,7 @@
     Core.saveState(localStorage, key, state);
     replayStorage(key);
     await go('home', '[data-action="resume"]');
-    click('.today-plan [data-action="resume"]');
+    click('.hero [data-action="resume"]');
     await waitElement('#question-title');
     await answerUi(false);
     assert(element('.feedback .mistake-clue').textContent.includes('谁做了这个动作'));
@@ -2801,7 +2879,7 @@
     assert(!read().plan.deferred && !document.querySelector('.deferred-tasks'));
     for (const focus of Object.keys(globalThis.EachVeyaSkills.skills)) {
       // Allow normal browser navigation while this test visits every tutor page.
-      if (location.protocol === 'file:') await new Promise(resolve => setTimeout(resolve, 350));
+      await new Promise(resolve => setTimeout(resolve, 350));
       await go('coach/' + focus, '[data-action="coach-pick"]');
       click('[data-action="coach-pick"][data-choice="0"]');
       assert(element('#coach-reply').textContent.includes('换个角度'));
