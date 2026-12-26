@@ -61,7 +61,7 @@
 
   function questionsForState(questions, state) {
     return state.generated?.length
-      ? [...questions, ...state.generated.map(spec => SkillData.decorateEquation(AI.makeQuestion(spec), spec))] : questions;
+      ? [...questions, ...state.generated.map(spec => globalThis.EachVeyaKnowledge.tag(SkillData.decorateEquation(AI.makeQuestion(spec), spec)))] : questions;
   }
 
   const responseOf = attempt => attempt.response ?? attempt.choice;

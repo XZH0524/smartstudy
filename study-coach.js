@@ -349,7 +349,7 @@
     const reviews = new Map();
     for (const attempt of [...attempts].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
       const question = byId.get(attempt.questionId);
-      if (!question || question.retired || question.diagnosticOnly || question.focusOnly || Core.hasDelayedFeedback(attempt.mode)) continue;
+      if (!question || question.retired || question.diagnosticOnly || (question.focusOnly && !question.knowledge?.foundation) || Core.hasDelayedFeedback(attempt.mode)) continue;
       const date = new Date(attempt.at);
       const day = dayAt(date);
       const previous = reviews.get(question.id);
@@ -500,6 +500,10 @@
       remaining -= count;
     }
     const priorities = new Set(Object.keys(skills).filter(id => matchesFocus(id) && profile[id].status === 'confirmed').map(id => skills[id].topic));
+    for (const subject of subjects) {
+      const rows = Learning.pointStats(state, subject);
+      for (const row of rows.values()) if (row.weak) priorities.add(row.topic);
+    }
     const evidence = report(state, catalog, 7, now);
     const byId = new Map(catalog.map(question => [question.id, question]));
     const bankReviews = questionReviews(attempts, byId).filter(({ question }) => subjects.includes(question.subject)
@@ -536,11 +540,11 @@
     const deadlineSoon = settings.deadline && settings.deadline >= today && settings.deadline <= dayAt(now, 6);
     const practiceCount = next && remaining > 0 ? Math.min(remaining, deadlineSoon ? 4 : 6) : 0;
     const placement = next && !deadlineSoon && !Learning.latestPlacement(state, next.subject)
-      && !practisedSubjects.has(next.subject) && (next.subject !== 'math' || !state.preferences.mathPlacementDeferred)
+      && !practisedSubjects.has(next.subject)
       ? next.subject : '';
     const practice = practiceCount ? {
       subject: next.subject, topic: next.topic, count: practiceCount, format: 'all',
-      level: next.subject === 'english' ? state.preferences.englishLevel || 'auto' : 'auto'
+      level: 'auto'
     } : null;
     const practiceReason = !next ? '' : next === returned[0] ? 'planReasonReturned'
       : next.priority === 0 ? 'planReasonWeak' : settings.topic ? 'planReasonGoal' : 'planReasonCoverage';

@@ -2,8 +2,8 @@
   'use strict';
   const { questions, bilingual: bi } = globalThis.SmartStudyData;
   const sets = [];
-  function unit(grade, key, zh, en, ids) {
-    sets.push({ grade, key, label: bi(zh, en), ids });
+  function unit(key, zh, en, ids) {
+    sets.push({ key, label: bi(zh, en), ids });
   }
   function pick(family, ...numbers) {
     return numbers.map(number => family + '-' + number);
@@ -15,32 +15,30 @@
       prompt: bi(zh, en), hint: bi(hintZh, hintEn), explanation: bi(whyZh, whyEn) });
     return id;
   }
-  unit(1, 'count', '数的顺序和组成', 'Counting and place value', [
+  unit('count', '数的顺序和组成', 'Counting and place value', [
     fill('before-16','16 前面的一个数是几？','Which number comes just before 16?',15,'从 16 往回数一个。','Count back one from 16.','顺着数是 15、16、17。','The sequence is 15, 16, 17.'),
     fill('ten-and-four','1 捆有 10 根小棒，旁边还有 4 根。一共有几根？','A bundle holds 10 sticks. There are 4 loose sticks. How many sticks are there?',14,'先数一整捆，再数散的小棒。','Start with the bundle, then count the loose sticks.','10 加 4 得 14。','10 plus 4 is 14.'),
     fill('middle','从小到大数，18、□、20。中间填几？','Count up: 18, □, 20. What is missing?',19,'从 18 往后数一个。','Count one more than 18.','18 后面是 19，再往后是 20。','19 comes after 18 and before 20.')
   ]);
-  unit(1, 'add-subtract', '20 以内的加减法', 'Addition and subtraction within 20', [
+  unit('add-subtract', '20 以内的加减法', 'Addition and subtraction within 20', [
     fill('bus','车上有 8 人，又上来 5 人。现在有几人？','There are 8 people on a bus and 5 more get on. How many are on the bus now?',13,'可以先给 8 凑成 10。','Make 10 from 8 first.','把 5 分成 2 和 3，8 加 2 加 3 得 13。','Split 5 into 2 and 3. Then 8 + 2 + 3 = 13.'),
     fill('pencils','盒里有 12 支铅笔，取走 4 支，还剩几支？','A box has 12 pencils. You take out 4. How many remain?',8,'可以先拿走 2 支。','Try taking 2 away first.','先拿走 2 支，还剩 10 支；再拿走 2 支，剩 8 支。','Take away 2 to get 10, then 2 more to get 8.'),
     fill('more','小林有 9 张贴纸，小青有 6 张。小林比小青多几张？','Lin has 9 stickers and Qing has 6. How many more does Lin have?',3,'把两人的贴纸一张对一张地配对。','Match the stickers in pairs.','配成 6 对后，小林还剩 3 张。','After making 6 pairs, Lin has 3 stickers left.')
   ]);
-  unit(2, 'multiply', '表内乘法', 'Multiplication facts', pick('ma-pr-arithmetic-L1',1,2,3,5,6,7));
-  unit(2, 'share', '平均分与除法', 'Sharing and grouping', [
+  unit('multiply', '表内乘法', 'Multiplication facts', pick('ma-pr-arithmetic-L1',1,2,3,5,6,7));
+  unit('share', '平均分与除法', 'Sharing and grouping', [
     fill('share-18','18 颗棋子平均放进 3 个盒子。每盒几颗？','Share 18 counters equally among 3 boxes. How many go in each?',6,'想一想，3 个几合起来是 18？','Three equal groups make 18. How big is each group?','18 ÷ 3 = 6，每盒 6 颗。','18 ÷ 3 = 6 counters per box.'),
     fill('groups-24','24 人做游戏，每 4 人一组。能分成几组？','24 people play a game in groups of 4. How many groups can they make?',6,'试着每次圈出 4 人。','Circle 4 people at a time.','4 × 6 = 24，能分成 6 组。','4 × 6 = 24, so there are 6 groups.'),
     fill('trays','有 5 个盘子，每个放 3 个梨。把这些梨平均分给 3 人，每人分几个？','Five plates hold 3 pears each. Share all the pears equally among 3 people. How many does each get?',5,'先算一共有几个梨。','First find the total number of pears.','共有 15 个梨，15 ÷ 3 = 5。','There are 15 pears and 15 ÷ 3 = 5.')
   ]);
-  unit(3, 'perimeter','周长与面积','Perimeter and area',['ma-g01','ma-g07',...pick('ma-pr-geometry-L1',1,3,5)]);
-  unit(3, 'change','乘法与购物找零','Shopping and change',pick('fill-math-return-change',1,3,5,7,9));
-  unit(4, 'angles','三角形内角','Triangle angles',['ma-g02',...pick('fill-math-triangle-angles',1,4,7,10)]);
-  unit(4, 'order','混合运算与平均数','Order of operations and averages',['ma-n07',...pick('b400-math-arithmetic-order',1,2,3)]);
-  unit(5, 'fractions','分数加法','Adding fractions',['ma-n01',...pick('ma-pr-arithmetic-L2',1,3,5,7)]);
-  unit(5, 'equations','简易方程','Simple equations',pick('ma-pr-algebra-L1',1,3,5,7,9));
-  unit(6, 'percent','百分数与折扣','Percentages and discounts',['ma-n02',...pick('ma-pr-arithmetic-L3',1,3,5,7)]);
-  unit(6, 'ratio','按比分配与圆的面积','Sharing in a ratio and circle area',['ma-n04','ma-g04',...pick('ma-pr-geometry-L3',1,3,5)]);
+  unit('perimeter','周长与面积','Perimeter and area',['ma-g01','ma-g07',...pick('ma-pr-geometry-L1',1,3,5)]);
+  unit('change','乘法与购物找零','Shopping and change',pick('fill-math-return-change',1,3,5,7,9));
+  unit('angles','三角形内角','Triangle angles',['ma-g02',...pick('fill-math-triangle-angles',1,4,7,10)]);
+  unit('order','混合运算与平均数','Order of operations and averages',['ma-n07',...pick('b400-math-arithmetic-order',1,2,3)]);
+  unit('fractions','分数加法','Adding fractions',['ma-n01',...pick('ma-pr-arithmetic-L2',1,3,5,7)]);
+  unit('equations','简易方程','Simple equations',pick('ma-pr-algebra-L1',1,3,5,7,9));
 
-  // Grade scope and within-unit difficulty are independent of the general L1–L5 scale.
+  // Preserve original question IDs for saved sessions.
   const units = [];
   function extra(key, zh, en, answer, hintZh, hintEn, why, topic = 'arithmetic') {
     const id = 'grade-math-' + key;
@@ -54,7 +52,7 @@
   }
   function extend(key, challenge) {
     const unit = sets.find(item => item.key === key);
-    units.push({ grade: String(unit.grade), key, label: unit.label, basic: unit.ids, challenge });
+    units.push({ key, label: unit.label, basic: unit.ids, challenge });
   }
   extend('count', [
     extra('missing-ten','盒里有 1 捆小棒和 7 根散棒，共 17 根。一捆有几根？','One bundle and 7 loose sticks make 17 sticks. How many sticks are in the bundle?',10,'去掉散棒。','Take away the loose sticks.','17 − 7 = 10'),
@@ -93,15 +91,15 @@
     extra('ribbon','两段丝带分别长 3/5 米和 1/4 米。合起来多少米？','Two ribbons measure 3/5 m and 1/4 m. Find the total in metres.','17/20','用 20 作公分母。','Use 20 as the common denominator.','12/20 + 5/20 = 17/20')
   ]);
   extend('equations', pick('ma-pr-algebra-L2',1,2,3,4));
-  function sixth(key, zh, en, basic, challenge) {
-    units.push({grade: '6', key, label: bi(zh, en), basic, challenge});
+  function addUnit(key, zh, en, basic, challenge) {
+    units.push({key, label: bi(zh, en), basic, challenge});
   }
-  sixth('percent','百分数与折扣','Percentages and discounts',[
+  addUnit('percent','百分数与折扣','Percentages and discounts',[
     'ma-n02',
     extra('sale','定价 120 元的书包打八折，现价多少元？','A 120-yuan bag is sold at 80% of its original price. What is the price in yuan?',96,'八折就是付原价的 80%。','Pay 80% of the original price.','120 × 0.8 = 96'),
     extra('percent','40 名同学中有 12 人骑车上学。骑车人数占百分之几？只填百分号前的数。','12 of 40 students cycle to school. What percent is that? Enter the number before the percent sign.',30,'用骑车人数除以总人数。','Divide the number of cyclists by the total.','12 ÷ 40 = 0.3 = 30%')
   ],pick('ma-pr-arithmetic-L3',1,3,5,7));
-  sixth('ratio','比与按比分配','Ratios and sharing',[
+  addUnit('ratio','比与按比分配','Ratios and sharing',[
     'ma-n04',
     extra('ratio-one','红球与蓝球的个数比是 3∶4，红球有 12 个，蓝球有几个？','Red and blue balls are in the ratio 3:4. There are 12 red balls. How many blue balls are there?',16,'红球占 3 份，先求每份有几个。','Red balls make 3 parts. Find one part.','12 ÷ 3 × 4 = 16'),
     extra('ratio-two','把 42 本书按 2∶5 分给甲、乙两组。乙组分到几本？','Share 42 books between A and B in the ratio 2:5. How many does B receive?',30,'乙组占总份数中的 5 份。','B gets 5 parts out of the total.','42 ÷ (2 + 5) × 5 = 30')
@@ -110,11 +108,10 @@
     extra('ratio-rest','甲乙丙三人按 2∶3∶4 分卡片，甲得 12 张。乙和丙共得多少张？','A, B and C share cards in the ratio 2:3:4. A gets 12 cards. How many do B and C get together?',42,'从甲的 2 份算出每份，再合并乙和丙的份数。','Use A’s share to find one part, then combine B and C.','12 ÷ 2 × (3 + 4) = 42'),
     extra('ratio-change','甲、乙原有的钱数比为 5∶3。甲给乙 6 元后，两人钱数相等。甲原有几元？','A and B have money in the ratio 5:3. After A gives B 6 yuan, they have equal amounts. How many yuan did A start with?',30,'甲少了 6 元，乙多了 6 元，原来的差是 12 元。','A loses 6 and B gains 6, so the original difference was 12.','12 ÷ (5 − 3) × 5 = 30')
   ]);
-  sixth('circle','圆的面积','Area of circles',[
+  addUnit('circle','圆的面积','Area of circles',[
     'ma-g04',
     extra('circle-radius','圆的半径为 10 厘米，取 π = 3.14。面积是多少平方厘米？','A circle has radius 10 cm. Use π = 3.14. Find its area in square centimetres.',314,'用圆周率乘半径的平方。','Multiply π by the square of the radius.','3.14 × 10 × 10 = 314','geometry'),
     extra('circle-diameter','圆的直径为 20 米，取 π = 3。估算面积是多少平方米？','A circle has diameter 20 m. Estimate its area in square metres using π = 3.',300,'直径的一半是半径。','Halve the diameter for the radius.','20 ÷ 2 = 10, 3 × 10² = 300','geometry')
   ],pick('ma-pr-geometry-L3',1,3,5));
-  globalThis.EachVeyaGradeMath = units;
-  globalThis.EachVeyaPrimaryMath = sets;
+  globalThis.EachVeyaMathUnits = units;
 })();

@@ -7,8 +7,7 @@
   const Coach = globalThis.EachVeyaCoach;
   const Lessons = globalThis.EachVeyaLessons;
   const Pilot = globalThis.EachVeyaPilot;
-  const gradeMath = globalThis.EachVeyaGradeMath;
-  const primaryMath = globalThis.EachVeyaPrimaryMath;
+
   const schoolPractice = globalThis.EachVeyaSchoolPractice;
   const QuestionVersions = globalThis.EachVeyaQuestionVersions;
   const focusSkills = globalThis.EachVeyaSkills?.skills;
@@ -34,7 +33,7 @@
   const availableQuestions = new Set(data?.questions?.filter(question => !question.retired).map(question => question.id));
   const completePilots = typeof Pilot?.stepResults === 'function' && data?.subjects?.every(({ id, available }) =>
     !available || Pilot.routes[id]?.stages.every(stage => stage.items.every(item => availableQuestions.has(item.questionId))));
-  if (!gradeMath || !primaryMath || !completeBank || !completeWorkshops || !completePilots || QuestionVersions?.version !== 7
+  if (!globalThis.EachVeyaMathUnits || !globalThis.EachVeyaKnowledge || !Learning?.pointStats || !completeBank || !completeWorkshops || !completePilots || QuestionVersions?.version !== 7
     || Core?.VERSION !== 10 || !Core?.equationStructure || !Core?.readingPassage || !Coach?.changeTaskDate
     || !StudyUI?.hasDialogue || !AI?.ROUND_FORMATS || [Learning, Science, focusSkills, Backup, schoolPractice].some(component => !component)) {
     document.getElementById('language').disabled = true;
@@ -48,7 +47,7 @@
     return;
   }
 
-  const { subjects, topics, topicsBySubject, levels, tierLabels, skills, curricula, questions: bank } = data;
+  const { subjects, topics, topicsBySubject, levels, skills, curricula, questions: bank } = data;
   const brandName = 'EachVeya';
   const localPreview = location.protocol === 'file:' || ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
   const currentUrl = new URL(location.href);
@@ -77,33 +76,24 @@
     local: ['学习记录保存在此浏览器', 'Study data stays in this browser'],
     disciplines: ['英语、数学与科学', 'English, mathematics & science'],
     welcomeSub: ['面向全球中学生的练习平台，涵盖英语、数学、物理、化学与生物。', 'English and mathematics practice for secondary school students, alongside physics, chemistry and biology.'],
-    mathGrade: ['数学年级', 'Math grade'], anyGrade: ['不限年级', 'All grades'],
-    gradeTitle: ['{grade}数学', '{grade} maths'],
-    gradeIntro: ['选一个知识点，或把本年级的知识点放在一起练习。', 'Pick one topic or practise a mix from this grade.'],
-    gradeReason: ['按首页选择的年级练习，可调整难度和知识点。', 'Choose a difficulty and topic within your selected grade.'],
-    gradeDifficulty: ['练习难度', 'Difficulty'],
-    gradeAuto: ['智能推荐', 'Recommended'], gradeBasic: ['基础练习', 'Foundation'], gradeChallenge: ['挑战一下', 'Challenge'],
-    allGradeTopics: ['本年级全部知识点', 'All topics in this grade'],
-    gradeGo: ['练习{grade}数学', 'Practise {grade} maths'],
-    gradeRule: ['每个知识点先练基础。最近最多 5 道不同练习题中，至少做过 3 道且独立答对达到 80%，下次推荐挑战题。', 'Start with foundation questions. For each topic, try at least 3 different questions. Answer 80% of the last 5 independently to unlock a challenge recommendation.'],
+    adaptivePractice: ['按答题表现自动选题', 'Adaptive practice'],
+    extraPractice: ['本轮优先巩固', 'Extra practice this round'],
+    adaptiveRule: ['每个知识点看最近 10 道不同题的首次作答。同篇阅读只计一次。至少做过 3 道、正确率低于 80% 时，优先多练。', 'We use first attempts on up to 10 distinct questions per skill, counting each passage once. Skills below 80% after at least 3 attempts get extra practice.'],
+    point: ['细分知识点', 'Specific skill'], mixPoints: ['自动搭配', 'Automatic mix'],
     workspace: ['练习概览', 'Practice overview'], heroTitle: ['从哪一科开始？', 'Which subject would you like to try?'],
-    heroText: ['选一门课，做起点测试找难度，也可以先试两道典型题，看每道题的解析。', 'Choose a subject to find your starting level, or try two examples with an explanation after each answer.'],
+    heroText: ['选一科，直接开始练习。系统会根据你的答题表现调整难度，多练容易出错的知识点。', 'Pick a subject and start practising. Difficulty adapts as you answer, with more practice on skills you find tricky.'],
     chooseSubject: ['选择科目', 'Choose a subject'],
     resume: ['继续上次练习', 'Continue practice'], answered: ['累计作答', 'Answers submitted'], accuracy: ['作答正确率', 'Answer accuracy'],
     pending: ['待复习错题', 'Mistakes to revisit'], questionsUnit: ['题', 'questions'], noData: ['暂无数据', 'No data yet'], subjects: ['选择你的科目', 'Choose your subject'],
     available: ['{n} 个科目可练习', '{n} subjects ready to explore'], questionBank: ['{n} 道练习题', '{n} practice questions'], coverage: ['累计作答 {n} 次', '{n} answers submitted'],
     start: ['开始练习', 'Start practice'], lastWeek: ['最近 7 天', 'The last 7 days'], activity: ['每日作答', 'Daily answers'],
-    setupTitle: ['选择适合你的练习', 'Find your next practice'], setupSub: ['不知道选哪个等级？选好科目就能做起点测试。', 'Unsure which level to pick? Choose a subject and take its placement check.'],
-    settings: ['练习设置', 'Practice settings'], subject: ['科目', 'Subject'], difficulty: ['练习等级', 'Practice level'], topic: ['知识点', 'Topic'],
+    setupTitle: ['开始练习', 'Start practising'], setupSub: ['选好科目就能开始，也可以指定想练的知识点。难度会自动调整。', 'Start with a subject or focus on a topic. Difficulty adjusts automatically.'],
+    settings: ['练习设置', 'Practice settings'], subject: ['科目', 'Subject'], topic: ['知识点', 'Topic'],
     allTopics: ['所有知识点', 'All topics'], autoLevel: ['按知识点推荐', 'Recommended by topic'],
     count: ['题目数量', 'Number of questions'],
     questionCount: ['{n} 题', '{n} questions'], allQuestions: ['全部匹配题目', 'All matching questions'],
     setupInfo: ['当前匹配 {n} 道，本次练习 {count} 道。优先安排没做过的题，并轮换题型和情境。', '{n} questions match. This set includes {count}, with untried questions and varied tasks first.'],
-    mathScale: ['题目难度按知识点分别推荐。掌握情况以作答证据为准。', 'Practice difficulty is suggested per topic. Mastery depends on the available evidence.'],
-    levelGuide: ['每个等级练什么？', 'What does each level practise?'],
-    levelGuideMath: ['举例用代数说明。其他知识点会考相似的思考步骤。', 'These algebra examples show the steps used at each level. Other topics use comparable steps.'],
-    levelGuideScience: ['以本站题库为例。等级描述题目要求，掌握情况以作答和复测为准。', 'These examples describe tasks in this bank. Your answers and later checks inform mastery.'],
-    levelGuideEnglish: ['这些例子说明本站如何编排词汇、语法和阅读。', 'These examples describe how this bank orders vocabulary, grammar and reading practice.'],
+
     scienceScope: ['课程范围', 'Curriculum scope'], generalScience: ['通用科学', 'General science'],
     scopePlanned: ['{course} 专项课程映射待审核。请选择通用科学使用现有题目。', '{course} curriculum mapping is awaiting review. Select General science to use the current bank.'],
     sciencePlacementInfo: ['三个核心知识点各两题，共 {n} 道。其他知识点会根据后续练习积累证据。', 'Two questions on each of three core topics, {n} in total. Other topics build evidence through practice.'],
@@ -125,15 +115,13 @@
     mathDiagnosticInfo: ['10 道题覆盖五个领域，帮你分别找到练习起点。', 'Try 10 questions across five domains to find a starting point for each one.'],
     englishDiagnosticInfo: ['12 道词汇、语法和阅读选择题，推荐 A1–B2 的练习起点。', 'Try 12 vocabulary, grammar and reading questions for an A1–B2 practice starting point.'],
     diagnosticReadyMath: ['已有各领域的起点推荐，之后的练习会继续调整。', 'You have starting recommendations by domain. Practice helps refine them.'],
-    diagnosticReadyEnglish: ['起点测试建议从 {level} 开始练习。也可以手选 A1–C2。', 'The placement check suggests starting at {level}. You can also choose A1–C2 yourself.'],
+    diagnosticReadyEnglish: ['起点测试建议从 {level} 开始，后续按答题表现调整。', 'Your starting point is {level}. It adapts as you practise.'],
     startDiagnostic: ['开始起点测试', 'Start placement check'], retakeDiagnostic: ['重做起点测试', 'Retake placement check'],
-    skipPlacement: ['自己选练习', 'Choose my own practice'],
+
     findStart: ['帮我找起点 · {n} 题', 'Find my starting level · {n} questions'],
     compareLevels: ['看典型题，比较 {first} 和 {second}', 'Compare {first} and {second} examples'],
     tryExamples: ['试做这两道题', 'Try both examples'],
-    schoolSets: ['初高中典型题', 'School practice sets'],
-    schoolJunior: ['初中风格', 'Junior secondary'],
-    schoolSenior: ['高中风格', 'Senior secondary'],
+    schoolSets: ['典型题组', 'Practice sets'],
     schoolRead: ['阅读理解', 'Reading comprehension'],
     schoolGrammar: ['语篇填空', 'Passage gap-fill'],
     schoolCalculate: ['材料与计算', 'Data and calculations'],
@@ -164,11 +152,11 @@
     recentPeriod: ['最近 7 天', 'Last 7 days'], earlierPeriod: ['此前 7 天', 'Prior 7 days'],
     correctFraction: ['答对 {correct}/{total}', '{correct}/{total} correct'],
     singleEnglish: ['起点测试建议从 {level} 开始', 'The placement check suggests starting at {level}'],
-    selfSelected: ['已选练习等级 {level}', 'Selected practice level {level}'],
+
     targetSummary: ['雅思自选目标 {band}', 'Selected IELTS target {band}'],
     showHint: ['查看提示', 'Show hint'], hint: ['提示', 'Hint'],
     hintUsed: ['本题用了提示', 'Hint used'],
-    emptyMatch: ['这个组合暂无题目，请选择其他知识点或等级。', 'No questions match this combination. Choose a different topic or level.'],
+    emptyMatch: ['这个组合暂无题目，请更换题型或知识点。', 'No matches. Try another format or topic.'],
     unfinished: ['你有一次尚未完成的练习。', 'You have an unfinished practice.'], progressLabel: ['{subject} · 已提交 {done}/{total} 题', '{subject} · {done}/{total} submitted'],
     progress: ['第 {current} / {total} 题', 'Question {current} of {total}'], reviewMode: ['错题复习', 'Mistake review'], practiceMode: ['自主练习', 'Independent practice'],
     selectHint: ['选择一个答案，然后提交。', 'Choose one answer, then submit.'], submit: ['提交答案', 'Submit answer'], next: ['下一题', 'Next question'], finish: ['查看结果', 'See results'],
@@ -202,7 +190,7 @@
     aiCalculation: ['计算题', 'Two-step calculation'],
     aiSample: ['用程序模板试做 3 题', 'Try 3 template questions'],
     aiSampleMode: ['程序模板练习', 'Template practice'],
-    aiSampleFailed: ['试做暂时无法开始，请重新选择难度。', 'The sample could not start. Choose a level again.'],
+    aiSampleFailed: ['试做暂时无法开始，请稍后再试。', 'The sample could not start. Please try again later.'],
     numericHelp: ['填写整数、小数或分数，例如 −3、3.0、6/2。', 'Enter a whole number, decimal or fraction, such as −3, 3.0 or 6/2.'],
     textFillHelp: ['按题目要求输入英语单词或短语。', 'Enter an English word or phrase as directed.'],
     textFillLabel: ['在此填空', 'Fill in the blank'],
@@ -214,7 +202,7 @@
     aiGenerated: ['AI 生成 · 已验算', 'AI-generated · Answer checked'],
     aiOffline: ['AI 出题服务待启用。', 'AI generation has yet to be activated.'],
     aiOnline: ['到 EachVeya 在线版使用 AI 出题', 'Use AI practice on the EachVeya website'],
-    aiSelection: ['请选择「代数」或「所有知识点」，并使用推荐等级或 L1–L3。', 'Choose Algebra or All topics, then choose a recommended level or L1–L3.'],
+    aiSelection: ['代数出题适用于「代数」或「所有知识点」。', 'Algebra generation is available for Algebra or All topics.'],
     aiUnsupportedLevel: ['当前等级是 {level}。AI 代数出题只支持 L1–L3，你可以继续练习 {level} 题库题。', 'Your current level is {level}. AI algebra supports L1–L3. You can practise {level} questions from the bank.'],
     aiLoading: ['正在生成和验算题目…', 'Generating and checking questions…'],
     aiLimit: ['AI 出题额度已用完。你仍可做题库练习。', 'The AI allowance has been used. Bank questions are still available.'],
@@ -276,7 +264,7 @@
   const aiFormats = { mixed: 'aiMixed', fill: 'aiFill', calculation: 'aiCalculation', choice: 'aiChoice' };
   let selected = null;
   let selectedQuestion = '';
-  let setup = { subject: state.preferences.mathGrade ? 'math' : 'english', level: state.preferences.mathGrade ? 'auto' : state.preferences.englishLevel || 'auto', topic: '', count: '8', track: 'cefr', format: 'all' };
+  let setup = { subject: 'english', level: 'auto', topic: '', point: '', count: '8', track: 'cefr', format: 'all' };
   let forceSetup = false;
   let mistakeFilter = 'all';
   let resultId = null;
@@ -304,8 +292,7 @@
   const subjectName = id => text(subjects.find(subject => subject.id === id)?.label || { zh: id, en: id });
   const button = (label, action, style = '', extra = '') => `<button type="button" class="button ${style}" data-action="${action}" ${extra}>${label}</button>`;
   const locale = () => state.language === 'zh' ? 'zh-CN' : 'en-GB';
-  const study = StudyUI.create({ t, text, escapeHtml, button, heading, subjectName, selectField, locale, language: () => state.language,
-    selectedMathGrade: () => state.preferences.mathGrade && gradeName(state.preferences.mathGrade) });
+  const study = StudyUI.create({ t, text, escapeHtml, button, heading, subjectName, selectField, locale, language: () => state.language });
 
   function readGuestState() {
     return Core.readState(localStorage, STORAGE_KEY, LEGACY_STORAGE_KEYS, bank);
@@ -533,7 +520,7 @@
     auth = { challenge: '', status: '', busy: false };
     setState(Core.normalizeState(saved.study, bank));
     if (!prior) { selected = null; resultId = null; backupStatus = null; }
-    if (setup.subject === 'english') setup.level = state.preferences.englishLevel || 'auto';
+
     render();
   }
 
@@ -569,7 +556,7 @@
     selected = null;
     resultId = null;
     backupStatus = null;
-    if (setup.subject === 'english') setup.level = state.preferences.englishLevel || 'auto';
+
     render();
   }
 
@@ -635,18 +622,18 @@
 
   function renderHome() {
     const stats = Core.getStats(state, questions);
-    const grade = state.preferences.mathGrade;
+
     const statCard = (label, value, unit, icon) => `<div class="stat"><div><p class="stat-label">${t(label)}</p><div class="stat-value">${value}${unit ? `<span class="stat-unit">${unit}</span>` : ''}</div></div><span class="stat-icon" aria-hidden="true">${icon}</span></div>`;
     const days = Core.dailyStats(state);
     const max = Math.max(5, ...days.map(day => day.total));
     return `${heading(t('brand'), t('welcomeSub'))}
-      <section class="hero"><div class="hero-copy"><h2>${grade ? t('gradeTitle', {grade: gradeName(grade)}) : t('heroTitle')}</h2><p>${t(grade ? 'gradeIntro' : 'heroText')}</p><div class="home-grade">${gradeField()}
-          ${state.preferences.mathGrade ? button(t('gradeGo', {grade: gradeName(state.preferences.mathGrade)}), 'subject', '', 'data-subject="math"') : button(t('chooseSubject'), 'setup', 'secondary')}</div></div>
+      <section class="hero"><div class="hero-copy"><h2>${t('heroTitle')}</h2><p>${t('heroText')}</p>
+        ${button(t('chooseSubject'), 'setup', 'secondary')}</div>
         ${study.renderToday(Coach.learningPlan(state, questions), state.active, true)}</section>
       <section class="stats-grid" aria-label="${t('workspace')}">${statCard('answered', stats.total, t('questionsUnit'), '▤')}${statCard('accuracy', stats.accuracy === null ? '—' : `${stats.accuracy}%`, stats.accuracy === null ? t('noData') : '', '◎')}${statCard('pending', stats.mistakes, t('questionsUnit'), '▧')}</section>
       <section><div class="section-heading"><h2>${t('subjects')}</h2><span class="section-note">${t('available', { n: subjects.filter(subject => subject.available).length })}</span></div><div class="subject-grid">${subjects.filter(subject => subject.available).map(subject => {
         const stats = Core.getStats(state, questions, subject.id);
-        const total = bank.filter(question => question.subject === subject.id && !question.retired && !question.diagnosticOnly && !question.focusOnly).length;
+        const total = bank.filter(question => question.subject === subject.id && !question.retired && !question.diagnosticOnly && (!question.focusOnly || question.knowledge.foundation)).length;
         return `<article class="subject-card ${subject.id}"><div class="subject-top"><span class="subject-symbol" aria-hidden="true">${subject.symbol}</span><span class="subject-meta">${t('questionBank', { n: total })}</span></div><h3>${text(subject.label)}</h3><p class="subject-description">${text(subject.description)}</p><div class="subject-footer"><span class="subject-coverage">${t('coverage', { n: stats.total })}</span>${button(t('start'), 'subject', 'secondary', `data-subject="${subject.id}"`)}</div></article>`;
       }).join('')}</div></section>
       <div class="lower-grid"><section class="panel"><div class="section-heading"><h2>${t('activity')}</h2><span class="section-note">${t('lastWeek')}</span></div><div class="week-chart">${days.map((day, index) => `<div class="chart-column ${index === 6 ? 'today' : ''}" aria-label="${escapeHtml(day.date.toLocaleDateString(locale()))} ${t('questionCount', { n: day.total })}"><span class="bar-number">${day.total}</span><span class="bar-space"><span class="bar" style="height:${Math.max(3, day.total / max * 100)}%"></span></span><span>${index === 6 ? t('today') : escapeHtml(day.date.toLocaleDateString(locale(), { weekday: 'short' }))}</span></div>`).join('')}</div></section>
@@ -662,7 +649,7 @@
     </div>`;
   }
 
-  function renderPlacementPanel(subject, placement, firstVisit) {
+  function renderPlacementPanel(subject, placement) {
     const math = subject === 'math';
     const science = Science.subjects.includes(subject);
     const summary = placement
@@ -672,7 +659,7 @@
       <div><h3 id="placement-heading">${t('diagnosticMode')}</h3><p>${summary}</p></div>
       <div class="inline-actions">
         ${button(placement ? t('retakeDiagnostic') : t('findStart', { n: Learning.diagnosticIds(subject).length }), 'diagnostic', placement ? 'secondary' : '', `data-subject="${subject}"`)}
-        ${firstVisit ? button(t('skipPlacement'), 'skip-placement', 'secondary') : ''}
+
       </div>
     </section>`;
   }
@@ -685,82 +672,16 @@
     </details>`;
   }
 
-  function gradeName(value) {
-    return state.language === 'zh' ? '一二三四五六'[Number(value) - 1] + '年级' : 'Grade ' + value;
-  }
-
-  function gradeField() {
-    const choices = [['', t('anyGrade')], ...['1','2','3','4','5','6'].map(id => [id, gradeName(id)])];
-    return selectField('math-grade', t('mathGrade'), choices, state.preferences.mathGrade);
-  }
-
-  function gradeUnits() {
-    return gradeMath.filter(unit => unit.grade === state.preferences.mathGrade);
-  }
-
-  function gradeOptions() {
-    const units = gradeUnits();
-    const selected = units.find(unit => unit.key === setup.gradeTopic);
-    const difficulty = setup.gradeDifficulty || 'auto';
-    const attempts = Core.reportableAttempts(state).filter(attempt => attempt.mode === 'practice');
-    const latest = new Map();
-    for (const attempt of attempts) {
-      latest.delete(attempt.questionId);
-      latest.set(attempt.questionId, attempt);
-    }
-    const groups = (selected ? [selected] : units).map(unit => {
-      const recent = [...latest.values()].filter(a => unit.basic.includes(a.questionId) || unit.challenge.includes(a.questionId)).slice(-5);
-      const independent = recent.filter(a => a.correct && a.hinted === false).length;
-      const recommendation = recent.length >= 3 && independent / recent.length >= 0.8 ? 'challenge' : 'basic';
-      const tier = difficulty === 'auto' ? recommendation : difficulty;
-      const ids = unit[tier].filter(id => byId.has(id) && !byId.get(id).retired);
-      return {unit, tier, ids};
-    });
-    const ids = groups.flatMap(group => group.ids);
-    return {units, selected, difficulty, groups, ids};
-  }
-
-  function gradePractice() {
-    const {units, selected, difficulty, groups, ids} = gradeOptions();
-    const topics = [['', t('allGradeTopics')], ...units.map(unit => [unit.key, text(unit.label)])];
-    const levels = [['auto', t('gradeAuto')], ['basic', t('gradeBasic')], ['challenge', t('gradeChallenge')]];
-    return `<div class="field-grid practice-fields">
-        ${selectField('difficulty', t('gradeDifficulty'), levels, difficulty)}
-        ${selectField('topic', t('topic'), topics, selected?.key || '')}
-      </div>
-      <div class="setup-info" id="setup-info" role="status">
-        ${groups.map(({unit, tier, ids}) => `<div>${text(unit.label)} · ${t(tier === 'challenge' ? 'gradeChallenge' : 'gradeBasic')} · ${t('questionCount', {n: ids.length})}</div>`).join('')}
-      </div>
-      ${difficulty === 'auto' ? `<p class="field-help">${t('gradeRule')}</p>` : ''}
-      <p class="inline-error" id="practice-error" role="alert" hidden></p>
-      <div class="setup-submit"><button class="button" type="submit" ${ids.length ? '' : 'disabled'}>${t('start')} · ${t('questionCount', {n: ids.length})}</button></div>`;
-  }
-
-  function renderPrimaryMath() {
-    const chinese = state.language === 'zh';
-    const names = ['一', '二', '三', '四', '五', '六'];
-    return '<section class="school-sets"><h3>' + (chinese ? '小学数学 · 按年级练习' : 'Primary mathematics · choose a grade') + '</h3>'
-      + names.map((name, i) => {
-        const units = primaryMath.filter(unit => unit.grade === i + 1);
-        return '<details class="study-details"><summary>' + (chinese ? name + '年级' : 'Grade ' + (i + 1))
-          + '</summary><div class="inline-actions">' + units.map(unit => button(text(unit.label) + ' · ' + t('questionCount', { n: unit.ids.length }),
-            'primary-unit', 'secondary', 'data-unit="' + unit.key + '"')).join('') + '</div></details>';
-      }).join('') + '</section>';
-  }
-
   function renderSchoolSets(subject) {
     const sets = schoolPractice.filter(set => set.subject === subject);
     return `<section class="school-sets" aria-labelledby="school-sets-heading">
       <h3 id="school-sets-heading">${t('schoolSets')}</h3>
-      <div class="school-set-grid">${['junior', 'senior'].map(stage => `<div>
-        <h4>${t(stage === 'junior' ? 'schoolJunior' : 'schoolSenior')}</h4>
-        <div class="inline-actions">${sets.filter(set => set.stage === stage).map(set => {
+      <div class="school-set-grid">${sets.map(set => {
           const first = byId.get(set.ids[0]);
           const kind = subject !== 'english' ? 'schoolCalculate' : first.topic === 'reading' ? 'schoolRead' : 'schoolGrammar';
-          return button(`${text(set.title)}<small>${t(kind)} · ${t('questionCount', { n: set.ids.length })} · ${escapeHtml(set.level)}</small>`,
+          return button(`${text(set.title)}<small>${t(kind)} · ${t('questionCount', { n: set.ids.length })}</small>`,
             'school-set', 'secondary school-set-button', `data-set="${escapeHtml(set.id)}"`);
         }).join('')}</div>
-      </div>`).join('')}</div>
     </section>`;
   }
 
@@ -793,7 +714,7 @@
   function scienceRequest() {
     const { subject, topic, curriculum = '' } = setup;
     if (Science.topics[topic]?.subject !== subject || curriculum) return null;
-    const level = setup.level === 'auto' ? Learning.subjectProfile(state, subject)[topic].level : setup.level;
+    const level = Learning.subjectProfile(state, subject)[topic].level;
     const wrong = Core.getMistakes(state, questions).find(item => !item.question.retired && item.question.topic === topic && item.question.level === level);
     const candidates = new Set(Science.candidates({ subject, topic, level }).map(question => question.id));
     const avoid = [...new Set(state.attempts.map(attempt => attempt.questionId).filter(id => candidates.has(id)))].slice(-8);
@@ -815,7 +736,7 @@
 
   function requestedAiLevel() {
     if (setup.subject !== 'math' || (setup.topic && setup.topic !== 'algebra')) return '';
-    return setup.level === 'auto' ? Learning.mathProfile(state).algebra.level : setup.level;
+    return Learning.mathProfile(state).algebra.level;
   }
 
   function selectedAiLevel() {
@@ -855,64 +776,43 @@
     </section>`;
   }
 
-  function renderLevelGuide(subject, selected) {
-    const examples = {
-      math: [
-        ['认出基本关系，例如用减法还原 x + 5 = 12。', 'Recognise a basic relationship, such as undoing addition in x + 5 = 12.'],
-        ['按顺序做两步，例如先减 4，再解 3x + 4 = 25。', 'Carry out two steps, such as subtracting 4 before solving 3x + 4 = 25.'],
-        ['把描述变成方程，例如根据两种票价和总价求数量。', 'Turn a situation into an equation, such as finding ticket quantities from prices and a total.'],
-        ['合用两个条件，例如从周长和面积求长方形的边。', 'Combine two conditions, such as a rectangle’s perimeter and area, to find a side.'],
-        ['判断解的范围或边界，例如找出哪些 x 能让两个因子的乘积不大于 0。', 'Reason about a range or boundary, such as when the product of two factors is at most zero.']
-      ],
-      science: [
-        ['辨认所测的量和单位，例如时间用秒表示。', 'Identify a measurement and its unit, such as time in seconds.'],
-        ['判断改变一个条件会怎样，例如同样路程用时更长，平均速率会怎样。', 'Predict the effect of one change, such as longer travel time over the same distance.'],
-        ['代入或反推一个量，例如根据路程和总时间算平均速率。', 'Calculate or recover a quantity, such as speed from distance and elapsed time.'],
-        ['分别计算后比较两组记录，说明差值代表什么。', 'Work out two records, then compare them and interpret the difference.'],
-        ['用不同记录检验模型，或判断数据能支持哪个结论。', 'Use another record to test a model, or judge which conclusion the data support.']
-      ],
-      english: [
-        ['理解短通知、日常词语和简单句。', 'Read short notices and practise everyday words and simple sentences.'],
-        ['读懂日程或邮件，练习过去时、比较和礼貌请求。', 'Read schedules or emails and practise past events, comparisons and polite requests.'],
-        ['联系上下文理解原因，练习条件句、间接问句和段落主旨。', 'Use context to identify reasons and main ideas, and practise conditions and indirect questions.'],
-        ['从段落推断作者意图，练习虚拟条件、连接词和较细的词义差别。', 'Infer a purpose from a passage and practise hypothetical conditions, connectives and finer distinctions.'],
-        ['辨认保留意见、隐含立场及较正式的表达。', 'Recognise reservations, implied positions and more formal expressions.'],
-        ['比较细微含义，判断作者在什么条件下支持某个说法。', 'Compare subtle meanings and identify the conditions under which a claim is supported.']
-      ]
-    };
-    const key = subject === 'math' || subject === 'english' ? subject : 'science';
-    return `<details class="study-details level-guide"><summary>${t('levelGuide')}</summary>
-      <p class="field-help">${t(key === 'math' ? 'levelGuideMath' : key === 'english' ? 'levelGuideEnglish' : 'levelGuideScience')}</p>
-      <dl class="study-skill-list">${levels[subject].map((level, index) => `<div ${selected === level ? 'aria-current="true"' : ''}>
-        <dt><strong>${level}${key !== 'english' ? ' · ' + text(tierLabels[level]) : ''}</strong></dt>
-        <dd>${escapeHtml(examples[key][index][state.language === 'zh' ? 0 : 1])}</dd></div>`).join('')}</dl>
-    </details>`;
+  function renderAdaptive(pool, stats) {
+    const present = new Set(pool.map(q => q.knowledge.id));
+    const weak = [...stats.values()].filter(row => row.weak && present.has(row.id))
+      .sort((a,b) => a.accuracy - b.accuracy).slice(0,3);
+    return `<aside class="adaptive-note" aria-live="polite">
+      <strong>${t(weak.length ? 'extraPractice' : 'adaptivePractice')}</strong>
+      ${weak.length ? `<ul>${weak.map(row => `<li>${text(row.label)} · ${t('correctFraction', row)} (${Math.round(100 * row.accuracy)}%)</li>`).join('')}</ul>` : ''}
+      <p>${t('adaptiveRule')}</p>
+    </aside>`;
   }
 
   function renderSetup() {
-    const { subject, topic, level, count, track, curriculum = '', format = 'choice' } = setup;
+    const { subject, topic, count, track, curriculum = '', format = 'choice' } = setup;
     const math = subject === 'math';
     const science = Science.subjects.includes(subject);
     const english = subject === 'english';
     const placement = Learning.latestPlacement(state, subject);
-    const scoped = math && state.preferences.mathGrade;
-    const firstVisit = math && !placement && !state.preferences.mathPlacementDeferred;
+
     const showIELTS = english && track === 'ielts';
-    const showPractice = !scoped && !firstVisit && !showIELTS;
-    const pool = showPractice ? Learning.practicePool(state, setup) : [];
+    const showPractice = !showIELTS;
+    const stats = Learning.pointStats(state, subject, placement);
+    const choices = showPractice ? Learning.practicePool(state, { ...setup, point: '' }, stats) : [];
+    const points = new Map(choices.map(q => [q.knowledge.id, text(q.knowledge.label)]));
+    const pointOptions = [['', t('mixPoints')], ...points];
+    if (showPractice && (points.size < 2 || !points.has(setup.point))) setup.point = '';
+    const pool = setup.point ? Learning.practicePool(state, setup, stats) : choices;
     const number = count === 'all' ? pool.length : Math.min(Number(count), pool.length);
     const unfinished = state.active;
-    const profile = topic && Learning.subjectProfile(state, subject, placement);
-    const autoLabel = topic ? t(profile[topic].basis === 'starting' ? 'defaultTrial' : 'practiceLevel', { level: profile[topic].level }) : t('autoLevel');
+
     const subjectOptions = subjects.filter(item => item.available).map(item => [item.id, text(item.label)]);
     const topicOptions = [['', t('allTopics')], ...topicsBySubject[subject].map(id => [id, science ? `${text(Science.topics[id].domainLabel)} · ${text(topics[id])}` : text(topics[id])])];
-    const levelOptions = [['auto', autoLabel], ...levels[subject].map(item => [item, english ? item : `${item} · ${text(tierLabels[item])}`])];
+
     const formatOptions = [['choice', t('aiChoice')], ['fill', t('aiFill')], ['all', t('aiMixed')]];
     const courseOptions = [['', t('generalScience')], ...curricula.filter(course => Science.curriculumKeys.includes(course.id)).map(course => [course.id, text(course.label)])];
     const countOptions = ['5', '8', '12', '20', 'all'].map(value =>
       [value, value === 'all' ? t('allQuestions') : t('questionCount', { n: value })]);
-
-    return `${scoped ? heading(t('gradeTitle', {grade: gradeName(scoped)}), t('gradeIntro')) : heading(t('setupTitle'), t('setupSub'))}
+    return `${heading(t('setupTitle'), t('setupSub'))}
     <div class="practice-layout">
       ${unfinished ? `<div class="resume-banner">
         <div><strong>${t('unfinished')}</strong><p>${t('progressLabel', {
@@ -922,41 +822,39 @@
       </div>` : ''}
       <form id="practice-form" class="panel configuration">
         <h2>${t('settings')}</h2>
-        <div class="field-grid subject-field">${selectField('subject', t('subject'), subjectOptions, subject)}${math ? gradeField() : ''}</div>
-        ${scoped ? gradePractice() : `
+        <div class="field-grid subject-field">${selectField('subject', t('subject'), subjectOptions, subject)}</div>
         ${english ? `<div class="filters study-tracks">${[['cefr', 'cefrTrack'], ['ielts', 'ieltsTrack']].map(([id, label]) =>
           `<button type="button" class="filter-button ${id === track ? 'active' : ''}" data-action="track" data-track="${id}" aria-pressed="${id === track}">${t(label)}</button>`).join('')}</div>` : ''}
-        ${math ? renderPrimaryMath() : ''}
-        ${showIELTS ? renderIELTS() : renderPlacementPanel(subject, placement, firstVisit)}
-        ${!showIELTS && !curriculum ? renderSchoolSets(subject) : ''}
-        ${!showIELTS && !curriculum && !topic ? renderStarterPair(subject, !placement) : ''}
-        ${!showIELTS && !curriculum ? `<div class="inline-actions">
-          ${button(t(Lessons.workshops[subject]), 'lesson', 'secondary', `data-subject="${subject}"`)}
-        </div>` : ''}
+        ${showIELTS ? renderIELTS() : ''}
         ${showPractice ? `
           ${english ? renderEnglishSuggestions() : ''}
           ${science ? selectField('curriculum', t('scienceScope'), courseOptions, curriculum) : ''}
           <div class="field-grid practice-fields">
             ${selectField('topic', t('topic'), topicOptions, topic)}
-            ${selectField('difficulty', t('difficulty'), levelOptions, level)}
+            ${!science && points.size > 1 ? selectField('point', t('point'), pointOptions, setup.point || '') : ''}
             ${selectField('format', t('aiFormat'), formatOptions, format)}
             ${selectField('count', t('count'), countOptions, count)}
           </div>
-          <p class="field-help">${t(english ? 'cefrScope' : 'mathScale')}</p>
-          ${renderLevelGuide(subject, level)}
+          ${renderAdaptive(pool, stats)}
           <p class="setup-info" id="setup-info" role="status">${pool.length
             ? t('setupInfo', { n: pool.length, count: number })
             : science && curriculum ? t('scopePlanned', { course: curricula.find(course => course.id === curriculum)?.label[state.language] || curriculum }) : t('emptyMatch')}</p>
           <p class="inline-error" id="practice-error" role="alert" hidden></p>
           <div class="setup-submit"><button class="button" type="submit" ${!pool.length ? 'disabled' : ''}>${t('start')}</button></div>
-          ${math ? renderAiPanel() : ''}
+          ${renderPlacementPanel(subject, placement)}
+        ${!showIELTS && !curriculum ? renderSchoolSets(subject) : ''}
+        ${!showIELTS && !curriculum && !topic ? renderStarterPair(subject, !placement) : ''}
+        ${!showIELTS && !curriculum ? `<div class="inline-actions">
+          ${button(t(Lessons.workshops[subject]), 'lesson', 'secondary', `data-subject="${subject}"`)}
+        </div>` : ''}
+          ${math && (!setup.point || setup.point.endsWith('/equations')) ? renderAiPanel() : ''}
           ${science && !curriculum ? renderSciencePanel() : ''}
           ${math ? `<details class="curriculum-plan">
             <summary>${t('curriculumPlan')}</summary><p>${t('curriculumStatus')}</p>
             <ul>${curricula.map(item => `<li>${text(item.label)}</li>`).join('')}</ul>
           </details>` : ''}
         ` : '<p class="inline-error" id="practice-error" role="alert" hidden></p>'}
-        `}
+
       </form>
     </div>`;
   }
@@ -979,7 +877,7 @@
     const math = Learning.mathProfile(state);
     const english = Learning.latestPlacement(state, 'english');
     const englishLevels = Learning.englishProfile(state, english);
-    const preferredEnglish = state.preferences.englishLevel;
+
     const ieltsTarget = state.preferences.ieltsTarget;
     return `${heading(t('recordTitle'), t('recordSubtitle'))}${tools}
       <section class="records-section" aria-labelledby="math-records">
@@ -989,8 +887,7 @@
       </section>
       <section class="records-section" aria-labelledby="english-records">
         <div class="section-heading"><h2 id="english-records">${subjectName('english')}</h2></div>
-        ${preferredEnglish ? `<p class="records-note">${t('selfSelected', { level: preferredEnglish })}</p>`
-          : english ? `<p class="records-note">${t('singleEnglish', { level: english.level })}</p>` : ''}
+        ${english ? `<p class="records-note">${t('singleEnglish', { level: english.level })}</p>` : ''}
         ${ieltsTarget ? `<p class="records-note">${t('targetSummary', { band: ieltsTarget })}</p>` : ''}
         ${englishTopics.length ? `<div class="records-grid">${englishTopics.map(topic => renderTopicRecord('english', topic, rows[topic], englishLevels[topic])).join('')}</div>` : empty}
       </section>${scienceRecords}${renderArchivedAnswers()}${study.renderBackup(backupStatus, state.flags)}`;
@@ -1084,12 +981,7 @@
     const pilotStage = Pilot.sessionStage(session);
     const answer = session.answers[question.id];
     const graded = answer !== undefined;
-    const primaryUnit = session.subject === 'math' && primaryMath.find(unit =>
-      unit.ids.length === session.questionIds.length && unit.ids.every((id, i) => id === session.questionIds[i]));
-    const scopedUnit = session.subject === 'math' && session.mode === 'practice' && session.questionIds.length > 1 && gradeMath.find(unit =>
-      (unit.basic.includes(question.id) || unit.challenge.includes(question.id)) &&
-      session.questionIds.every(id => gradeMath.some(other => other.grade === unit.grade && (other.basic.includes(id) || other.challenge.includes(id)))));
-    const gradeLabel = primaryUnit || scopedUnit ? gradeName((primaryUnit || scopedUnit).grade) : '';
+
     const diagnostic = session.mode === 'diagnostic';
     const delayedFeedback = Core.hasDelayedFeedback(session.mode);
     const hasHint = !delayedFeedback && Boolean(question.hint);
@@ -1134,7 +1026,7 @@
         <div class="progress-fill" style="width:${done / total * 100}%"></div>
       </div>
       <section class="panel question-card">
-        <div class="question-tags"><span class="tag">${text(scopedUnit?.label || topics[question.topic])}</span><span class="tag">${escapeHtml(gradeLabel || question.level)}</span>
+        <div class="question-tags"><span class="tag">${text(question.knowledge.label)}</span>
           ${question.reviewedSchool ? `<span class="tag">${t('schoolReviewed')}</span>` : ''}
           ${question.ai ? `<span class="tag">${t(accountEnabled ? 'aiPreviewBank' : 'aiGenerated')}</span>` : ''}
           ${question.ai || question.sample || question.format === 'fill' ? `<span class="tag">${t(aiFormats[question.format || 'choice'])}</span>`
@@ -1373,7 +1265,7 @@
     cancelAiRequest();
     setup = {
       ...setup, subject, topic, curriculum: '', track: 'cefr',
-      level: subject === 'english' ? state.preferences.englishLevel || 'auto' : 'auto'
+      level: 'auto', point: ''
     };
     forceSetup = true;
     go('practice');
@@ -1420,7 +1312,7 @@
         });
         backupStatus = owner ? { key: 'accountImportDone', n: added } : persistent ? { key: 'backupDone', n: added } : { key: 'backupTemporary' };
         selected = null;
-        setup.level = setup.subject === 'english' ? state.preferences.englishLevel || 'auto' : setup.level;
+
       } catch (error) {
         backupStatus = { key: error.message === 'active_conflict' ? 'backupActive' : 'backupConflict' };
       }
@@ -1448,21 +1340,7 @@
   });
   main.addEventListener('change', event => {
     const { id, value } = event.target;
-    if (id === 'math-grade') {
-      cancelAiRequest();
-      commit(current => Core.updatePreferences(current, { mathGrade: value }));
-      setup = { ...setup, subject: 'math', level: 'auto', topic: '', gradeTopic: '', gradeDifficulty: 'auto', curriculum: '' };
-      render();
-      document.getElementById(id)?.focus();
-      return;
-    }
-    if (setup.subject === 'math' && state.preferences.mathGrade && (id === 'topic' || id === 'difficulty')) {
-      if (id === 'topic') setup.gradeTopic = value;
-      else setup.gradeDifficulty = value;
-      render();
-      document.getElementById(id)?.focus();
-      return;
-    }
+
     if (id === 'plan-goal') {
       document.getElementById('plan-topic').innerHTML = study.planTopicOptions(value);
       return;
@@ -1471,16 +1349,14 @@
       setup.aiFormat = value;
       return;
     }
-    if (!['subject', 'topic', 'difficulty', 'format', 'count', 'ielts-target', 'curriculum'].includes(id)) return;
+    if (!['subject', 'topic', 'point', 'format', 'count', 'ielts-target', 'curriculum'].includes(id)) return;
     cancelAiRequest();
     if (id === 'subject') {
       openSetup(value);
     } else {
       if (id === 'ielts-target') commit(current => Core.updatePreferences(current, { ieltsTarget: value }));
-      else if (id === 'difficulty') {
-        setup.level = value;
-        if (setup.subject === 'english') commit(current => Core.updatePreferences(current, { englishLevel: value }));
-      } else {
+      else {
+        if (['topic', 'format', 'curriculum'].includes(id)) setup.point = '';
         setup[id] = value;
       }
       render();
@@ -1590,11 +1466,7 @@
     const submit = event.target.querySelector('button[type="submit"]');
     if (!submit || submit.disabled) return;
     try {
-      if (setup.subject === 'math' && state.preferences.mathGrade) {
-        const {ids} = gradeOptions();
-        if (!ids.length) return reportSetupError(t('noMatch'));
-        await begin({ subject: 'math', ids, count: ids.length });
-      } else await begin({ ...setup });
+      await begin({ ...setup });
     }
     catch (_) { reportSetupError(t('noMatch')); }
   });
@@ -1731,10 +1603,7 @@
       }
       if (action === 'resume') { cancelAiRequest(); forceSetup = false; go('practice'); }
       if (action === 'setup') { forceSetup = true; go('practice'); }
-      if (action === 'primary-unit') {
-        const unit = primaryMath.find(item => item.key === target.dataset.unit);
-        if (unit) await begin({ subject: 'math', ids: unit.ids, count: unit.ids.length });
-      }
+
       if (action === 'school-set') {
         const set = schoolPractice.find(item => item.id === target.dataset.set);
         if (set) await begin({ subject: set.subject, ids: set.ids, count: set.ids.length });
@@ -1785,11 +1654,7 @@
         const ids = Coach.focusIds(state, focus, mode, undefined, profile);
         if (ids.length) await begin({ subject: focusSkills[focus].subject, ids, count: ids.length, focus, mode });
       }
-      if (action === 'skip-placement') {
-        commit(current => Core.updatePreferences(current, { mathPlacementDeferred: true }));
-        render();
-        document.getElementById('topic')?.focus();
-      }
+
       if (action === 'diagnostic') {
         const subject = target.dataset.subject;
         const ids = Learning.diagnosticIds(subject);
@@ -1854,7 +1719,7 @@
     if (account) return;
     if (event.key !== STORAGE_KEY && !LEGACY_STORAGE_KEYS.includes(event.key) && event.key !== null) return;
     setState(loadState());
-    if (setup.subject === 'english') setup.level = state.preferences.englishLevel || 'auto';
+
     selected = null;
     render();
     announce(t('changed'));
@@ -1871,7 +1736,7 @@
   }
   if (testing) {
     const script = document.createElement('script');
-    script.src = 'tests.js?v=2.35';
+    script.src = 'tests.js?v=2.36';
     document.body.appendChild(script);
   }
 })();

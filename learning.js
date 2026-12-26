@@ -19,7 +19,7 @@
       const question = index.get(attempt.questionId);
       if (question?.subject !== subject || typeof attempt.hinted !== 'boolean' || question.diagnosticOnly || question.retired) return [];
       // Repeated review, sample sets and placement do not establish a fresh practice result.
-      const practice = (attempt.mode === 'practice' && !question.focusOnly)
+      const practice = (attempt.mode === 'practice' && (!question.focusOnly || question.knowledge.foundation))
         || (attempt.mode === 'ai' && question.ai === true)
         || (attempt.mode === 'science-ai' && question.role === 'practice');
       return [{ attempt, question, practice }];
@@ -139,7 +139,7 @@
     const seenPassages = new Set();
 
     for (const { attempt, question, practice } of evidenceRows(state, subject)) {
-      if (!practice || Date.parse(attempt.at) < cutoff) continue;
+      if (!practice || question.knowledge?.foundation || Date.parse(attempt.at) < cutoff) continue;
       const profile = adjustments[question.topic];
       if (question.level !== profile.level || profile.seen.has(question.id)) continue;
       const byStructure = subject === 'math' && question.topic === 'algebra' && question.level === 'L2';
@@ -194,12 +194,117 @@
       .sort((a, b) => b.count - a.count);
   }
 
-  function practicePool(state, { subject, topic, level, curriculum = '', format = 'choice' }) {
-    const profiles = level === 'auto' && topicsBySubject[subject] ? subjectProfile(state, subject) : null;
-    return questions.filter(question => question.subject === subject && !question.retired && !question.diagnosticOnly && !question.focusOnly
-      && (!curriculum || question.curriculumRefs?.some(ref => ref.curriculum === curriculum))
-      && (format === 'all' || format === (question.fields ? 'fill' : 'choice'))
-      && (!topic || question.topic === topic) && question.level === (profiles ? profiles[question.topic].level : level));
+  // Derived from history, never stored as a second, potentially stale score.
+  function pointStats(state, subject, placement = latestPlacement(state, subject)) {
+    const cutoff = placement ? Date.parse(placement.completedAt) : -Infinity;
+    const seen = new Set();
+    const rows = new Map();
+    for (const { question: q, attempt, practice } of evidenceRows(state, subject)) {
+      if (!practice || Date.parse(attempt.at) < cutoff) continue;
+      const key = Core.readingPassage(q) || Core.equationKey(q) || q.originalId || q.id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const { id, label, difficulty, stage } = q.knowledge;
+      if (!rows.has(id)) rows.set(id, { id, label, topic: q.topic, samples: [] });
+      const samples = rows.get(id).samples;
+      samples.push({ correct: attempt.correct, independent: attempt.correct && !attempt.hinted,
+        fastMiss: !attempt.correct && attempt.durationMs >= 20 && attempt.durationMs < 2000, difficulty, stage });
+      if (samples.length > 10) samples.shift();
+    }
+    for (const row of rows.values()) {
+      row.total = row.samples.length;
+      row.correct = row.samples.filter(x => x.correct).length;
+      row.independent = row.samples.filter(x => x.independent).length;
+      row.accuracy = row.correct / row.total;
+      row.weak = row.total >= 3 && row.accuracy < 0.8;
+    }
+    return rows;
+  }
+
+  function difficultyFor(q, profile, stats) {
+    const tiers = levels[q.subject];
+    const base = tiers.indexOf(profile.level) + 1;
+    // Retain stricter cross-day science and equation-structure requirements.
+    if (Science.subjects.includes(q.subject) || (q.topic === 'algebra' && base === 2)) return base;
+    // Do not revert an adjustment when just one answer arrives at the new level.
+    const samples = stats?.samples || [];
+    for (let end = samples.length; end >= EVIDENCE_COUNT; end--) {
+      const batch = samples.slice(end - EVIDENCE_COUNT, end);
+      const tier = batch[0].difficulty;
+      if (!batch.every(x => x.difficulty === tier)) continue;
+      if (tier !== base) return base;
+      if (batch.filter(x => x.independent).length >= 4) return Math.min(tiers.length, base + 1);
+      if (batch.filter(x => x.correct).length <= 2 && batch.filter(x => x.fastMiss).length < 2) return Math.max(1, base - 1);
+      return base;
+    }
+    return base;
+  }
+
+  function practicePool(state, { subject, topic, point, level = 'auto', curriculum = '', format = 'choice' }, stats) {
+    const auto = level === 'auto';
+    const profiles = auto && subjectProfile(state, subject);
+    if (auto) stats ||= pointStats(state, subject);
+    const available = questions.filter(q => q.subject === subject && !q.retired && !q.diagnosticOnly
+      && (!q.focusOnly || (auto && q.knowledge.foundation))
+      && (!curriculum || q.curriculumRefs?.some(ref => ref.curriculum === curriculum))
+
+      && (!topic || q.topic === topic) && (!point || q.knowledge.id === point));
+    const matchesFormat = q => format === 'all' || format === (q.fields ? 'fill' : 'choice');
+    if (!auto) return available.filter(q => q.level === level && matchesFormat(q));
+
+    const groups = new Map();
+    for (const q of available) {
+      const key = q.knowledge.id;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(q);
+    }
+    const result = [];
+    for (const [id, group] of groups) {
+      const sample = group[0];
+      const row = stats.get(id);
+      const profile = profiles[sample.topic];
+      const target = difficultyFor(sample, profile, row);
+      const foundation = group.some(q => q.knowledge.foundation);
+      const basics = row?.samples.filter(x => x.stage === 'basic').slice(-5) || [];
+      const ready = basics.length >= 3 && basics.filter(x => x.independent).length / basics.length >= 0.8;
+      // Short foundation sets span two steps even when the general bank has a single level.
+      if (foundation && (profile.basis === 'starting' || row?.weak || basics.length)) {
+        const challenges = group.filter(q => q.knowledge.stage === 'challenge');
+        const initial = group.filter(q => q.knowledge.stage === 'basic' || (!q.knowledge.stage && q.knowledge.difficulty <= target));
+        const setbacks = row?.samples.slice(-3).filter(x => x.stage === 'challenge' && !x.correct).length || 0;
+        if (ready && challenges.length && setbacks < 2) result.push(...challenges);
+        else if (initial.length) result.push(...initial);
+        else result.push(...group.filter(q => q.knowledge.difficulty === target));
+        continue;
+      }
+      const matching = group.filter(q => q.knowledge.difficulty === target);
+      if (matching.length) result.push(...matching);
+      else if (row?.weak || point || target !== levels[subject].indexOf(profile.level) + 1) {
+        // A sparse topic may have no easier item. Never jump to a harder tier to fill a quota.
+        const next = Math.max(0, ...group.map(q => q.knowledge.difficulty).filter(n => n <= target));
+        result.push(...group.filter(q => q.knowledge.difficulty === next));
+      }
+    }
+    return result.filter(matchesFormat);
+  }
+
+  function prioritizePoints(ids, stats) {
+    const weak = [...stats.values()].filter(row => row.weak).sort((a, b) => a.accuracy - b.accuracy || b.total - a.total);
+    if (!weak.length) return ids;
+    const queues = new Map(weak.map(row => [row.id, []]));
+    const other = [];
+    for (const id of ids) (queues.get(byId.get(id).knowledge.id) || other).push(id);
+    const targeted = [];
+    const lists = [...queues.values()];
+    while (lists.some(list => list.length)) {
+      for (const list of lists) if (list.length) targeted.push(list.shift());
+    }
+    // Reserve three in five positions for weak points. Retain mixed practice and untried-first order.
+    const result = [];
+    while (targeted.length || other.length) {
+      result.push((!other.length || ([0, 2, 4].includes(result.length % 5) && targeted.length) ? targeted : other).shift());
+    }
+    return result;
   }
 
   function practiceFamily(question) {
@@ -212,7 +317,8 @@
   }
 
   function practiceIds(state, options, random = Math.random) {
-    const pool = practicePool(state, options);
+    const stats = (!options.level || options.level === 'auto') && pointStats(state, options.subject);
+    const pool = practicePool(state, options, stats);
     const topics = topicsBySubject[options.subject];
     const ranked = options.subject === 'english' ? englishRecommendations(state).map(item => item.topic)
       : Science.subjects.includes(options.subject) ? Core.getMistakes(state, pool).map(item => item.question.topic) : [];
@@ -258,6 +364,7 @@
           if (other > firstIndex + 1) ids.splice(firstIndex + 1, 0, ids.splice(other, 1)[0]);
         }
       }
+      if (stats) ids.push(...prioritizePoints(ids.splice(firstIndex), stats));
     }
     return ids;
   }
@@ -289,6 +396,6 @@
 
   globalThis.SmartStudyLearning = {
     EVIDENCE_COUNT, diagnosticIds, placementResult, latestPlacement, mathProfile,
-    englishRecommendations, englishProfile, subjectProfile, practicePool, practiceIds, practiceFamily, topicProgress
+    englishRecommendations, englishProfile, subjectProfile, pointStats, practicePool, practiceIds, practiceFamily, topicProgress
   };
 })();

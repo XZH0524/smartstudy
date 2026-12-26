@@ -1,6 +1,6 @@
 // Change the version when the offline shell changes.
 const prefix = 'EachVeya-shell-' + self.registration.scope + '-';
-const cacheName = prefix + '3';
+const cacheName = prefix + '4';
 const home = new URL('./', self.registration.scope).href;
 const index = new URL('index.html', home).href;
 self.addEventListener('install', event => {
