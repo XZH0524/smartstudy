@@ -1847,3 +1847,19 @@ main[data-page="plan"]>.panel{margin-top:18px}
   .today-compact .daily-dots{display:none}
   .today-compact{align-content:center;gap:32px}
 }
+
+.word-entry {display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:16px;text-decoration:none;background:var(--tint);color:#3743bd;font-weight:700;margin:16px 0}
+.word-entry svg {width:36px;height:36px}
+.word-entry span:last-child {margin-left:auto;font-size:22px}
+.word-panel {max-width:640px;margin:16px auto;display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:clamp(18px,4vw,38px);overflow-wrap:anywhere}
+.word-panel h1,.word-panel p,.word-panel h2 {margin:0}
+.word-panel h2 {color:#303eac;background:#f1f4ff;border-radius:18px;padding:24px 14px;text-align:center;line-height:1.5;font-size:clamp(21px,4vw,29px)}
+.word-panel progress {width:100%;accent-color:var(--accent)}
+.word-panel form,.word-panel label {display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.word-panel select,.word-panel input,.word-panel textarea {width:100%;min-width:0;padding:12px;border-radius:12px;border:1px solid #bcc5e6;font:inherit;color:inherit;background:white}
+.word-panel select {padding-right:30px}
+.word-panel a,.word-panel summary {cursor:pointer;color:#3845bc;font-weight:650}
+.word-panel p {line-height:1.65;color:var(--muted)}
+.word-panel details[open] summary {margin-bottom:14px}
+.word-panel #word-error {color:#aa2942}
+.word-panel #word-error:empty {display:none}

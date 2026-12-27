@@ -63,7 +63,9 @@
   const LEGACY_STORAGE_KEYS = [9, 8, 7, 6, 5, 4, 3, 2, 1].map(version => `${storagePrefix}.v${version}`);
   const STORAGE_KEY = `${storagePrefix}.v${Core.VERSION}`;
   const Art = globalThis.EachVeyaVisuals;
+  const renderWords = !accountEnabled && globalThis.EachVeyaWords?.setup(main, storagePrefix + '.words.v1', escapeHtml, Core.localDate);
   const copy = {
+    words: ['背单词','Vocabulary'],
     pickHint: ['选一科，练想学的知识点','Choose a topic to practise'],
     seeRecords: ['查看记录','View progress'], manageLocal: ['管理本机数据','Manage local data'],
     subjectRecords: ['各科表现','By subject'], expandHint: ['展开查看知识点','Expand for topic details'],
@@ -370,6 +372,7 @@
   }
   function route() {
     const value = location.hash.slice(1).split('/', 1)[0];
+    if (renderWords && value === 'words') return value;
     if (accountEnabled && value === 'account') return value;
     return ['home', 'practice', 'mistakes', 'result', 'records', 'coach', 'plan', 'report'].includes(value) ? value : 'home';
   }
@@ -396,7 +399,7 @@
     const navigation = document.getElementById('navigation');
     navigation.setAttribute('aria-label', t('navigation'));
     const count = Core.getMistakes(state, questions).length;
-    const parent = ({ result: 'practice', coach: 'mistakes', report: 'records' })[page] || page;
+    const parent = ({ words: 'practice', result: 'practice', coach: 'mistakes', report: 'records' })[page] || page;
     navigation.innerHTML = ['home','practice','plan','mistakes','records'].map(id => `<a class="nav-link ${parent === id ? 'active' : ''}" href="#${id}" ${page === id ? 'aria-current="page"' : ''}><span class="nav-icon" aria-hidden="true">${Art.icon(id)}</span><span>${t(id)}</span>${id === 'mistakes' && count ? `<span class="nav-count">${count}</span>` : ''}</a>`).join('');
     document.getElementById('local-label').innerHTML = account ? t('accountLocal', { tier: copy[account.tier === 'plus' ? 'accountPlus' : 'accountFree'][chinese ? 0 : 1] }) : t('local');
     if (accountEnabled) document.querySelector('.version').innerHTML = t('previewVersion');
@@ -406,6 +409,7 @@
     document.getElementById('footer').innerHTML = `${t('brand')} · ${t('disciplines')}`;
 
     document.title = `${t(page)} · ${t('brand')}`;
+    if (page === 'words') renderWords(state.language);
     if (page === 'home') main.innerHTML = renderHome();
     if (page === 'practice') {
       main.innerHTML = state.active && !forceSetup ? renderQuestion() : renderSetup();
@@ -852,6 +856,7 @@
           <h2>${Art.subject(subject)}${subjectName(subject)}</h2>
           ${showPractice ? `<button class="button" type="submit" ${!pool.length ? 'disabled' : ''}>${t('start')}${pool.length?' · '+t('questionCount',{n:number}):''}</button>` : ''}
         </div>
+        ${english && renderWords ? `<a class="word-entry" href="#words">${Art.subject("english")} ${t("words")} <span>→</span></a>` : ""}
         <div class="field-grid subject-field">${selectField('subject', t('subject'), subjectOptions, subject)}</div>
         ${english ? `<div class="filters study-tracks">${[['cefr', 'cefrTrack'], ['ielts', 'ieltsTrack']].map(([id, label]) =>
           `<button type="button" class="filter-button ${id === track ? 'active' : ''}" data-action="track" data-track="${id}" aria-pressed="${id === track}">${t(label)}</button>`).join('')}</div>` : ''}
@@ -1806,7 +1811,7 @@
   }
   if (testing) {
     const script = document.createElement('script');
-    script.src = 'tests.js?v=2.38';
+    script.src = 'tests.js?v=2.39';
     document.body.appendChild(script);
   }
 })();

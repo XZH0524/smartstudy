@@ -1213,6 +1213,39 @@
     equal(element('#subject').value, subject);
   }
 
+  await test('英语词书可导入、暂停续背、评分并保存错词', async () => {
+    await resetUi();
+    const storage = 'smart-study.tests.words.v1';
+    localStorage.removeItem(storage);
+    try {
+      await openSubject('english');
+      click('.word-entry');
+      await waitElement('#word-book');
+      element('#word-import').parentElement.open = true;
+      element('#word-import input').value = 'A';
+      element('#word-import textarea').value = 'credit,信用/学分';
+      click('#word-import button');
+      equal(element('#word-book').value, '3');
+      click('#word-start button');
+      click('[data-word="next"]');
+      click('[data-word="leave"]');
+      click('[data-word="resume"]');
+      click('[data-word="skip"]');
+      click('[data-word="next"]');
+      click('[value="errors"]');
+      click('[data-word="next"]');
+      element('#word-answer input').value = 'Credit';
+      click('#word-answer button');
+      const progress = JSON.parse(localStorage.getItem(storage)).progress['3:0'];
+      assert(!progress.wrong && progress.due > Core.localDate(new Date()));
+      click('[data-word="next"]');
+      equal(read()?.attempts?.length || 0,0);
+    } finally {
+      localStorage.removeItem(storage);
+      await resetUi();
+    }
+  });
+
   await test('首页突出一个今日任务，科目整卡可点，五个导航入口带图标和名称', async () => {
     await resetUi();
     equal(document.querySelectorAll('.hero .hero-go').length, 1);
