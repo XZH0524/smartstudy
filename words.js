@@ -13,7 +13,35 @@ forget|忘记/忘|fail to remember|Do not ___ to lock the door.
 share|分享/共用|use together|Can we ___ an umbrella?
 repair|修理/修复|fix something broken|My uncle can ___ a broken bike.
 nearby|在附近/附近|not far away|I walk to school because I live ___.
-enough|足够/足够的|as much as needed|We have ___ chairs for everyone.`,
+enough|足够/足够的|as much as needed|We have ___ chairs for everyone.
+arrive|到达/抵达|get to a place|What time will the train ___ at the station?
+leave|离开/离去|go away from a place|We must ___ home before seven.
+cross|穿过/横过|go from one side to the other|Look both ways before you ___ the road.
+corner|拐角/街角/角落|where two streets meet|The cafe is on the ___ of King Street and Park Road.
+straight|直地/径直/直走|without turning|Walk ___ ahead until you see a bridge.
+ticket|票/车票/门票|a pass for a journey or event|Keep your train ___ until you leave the station.
+platform|站台/月台|where passengers board a train|The train to York leaves from ___ six.
+crowded|拥挤的/拥挤|full of people|The bus was so ___ that I could hardly move.
+miss|错过|fail to catch|Hurry or we will ___ the last bus.
+wait|等待/等|stay until something happens|Please ___ here until your name is called.
+change|零钱/找零|money returned after payment|I paid ten dollars for a seven-dollar lunch and got three dollars in ___.
+receipt|收据/小票|a record of payment|Keep the ___ in case you need a refund.
+cost|花费/价钱为/值|have a price of|How much does this notebook ___?
+cheap|便宜的/便宜/廉价的|low in price|The tickets were so ___ that we bought four.
+order|点餐/点/订购|ask for food or goods|Are you ready to ___ your lunch?
+thirsty|口渴的/渴的/口渴|needing a drink|After the long run I felt very ___.
+fresh|新鲜的/新鲜|recently picked or made|We bought ___ bread straight from the oven.
+pour|倒/倾倒|make a liquid flow from a container|Please ___ the milk into the glass.
+slice|薄片/片|a thin flat piece|Would you like a ___ of bread?
+empty|空的/空|containing nothing|The bottle was ___ so I filled it with water.
+lend|借出/借给|give for temporary use|Can you ___ me your umbrella until tomorrow?
+bring|带来/拿来|take something to the speaker|Please ___ your homework here so I can check it.
+lose|丢失/弄丢/失去|become unable to find|Keep your keys in a pocket so you do not ___ them.
+remember|记得/记住/想起|keep in mind|Do you ___ the name of our first teacher?
+message|消息/信息/口信|a short communication|Can I leave a ___ for Sam?
+agree|同意/赞同|have the same opinion|I ___ with you about the ending.
+busy|忙碌的/忙/繁忙的|having a lot to do|I am too ___ to talk right now.
+ready|准备好的/准备好|prepared|Are you ___ to go?`,
     `improve|改善/提高/改进|make better|Reading aloud can ___ your pronunciation.
 protect|保护|keep safe|Helmets help ___ our heads.
 reduce|减少/降低|make smaller|Reusable bags help ___ plastic waste.
@@ -25,7 +53,35 @@ suggest|建议/提议|put forward an idea|I ___ taking the earlier train.
 expect|预料/期待/预计|think something will happen|We ___ the train to arrive at noon.
 average|平均的/平均|calculated by dividing a total by a count|The ___ waiting time fell from eight minutes to five.
 compare|比较/对比|look for similarities and differences|We need to ___ the results of both tests.
-decision|决定/决策|a choice made after thinking|It took us a week to make a ___.`,
+decision|决定/决策|a choice made after thinking|It took us a week to make a ___.
+achieve|实现/达到/取得|succeed in reaching a goal|Daily practice helped her ___ her goal.
+advantage|优点/优势/好处|a helpful feature|One ___ of cycling is that it costs very little.
+advice|建议/忠告|guidance about what to do|Could you give me a piece of ___?
+allow|允许/准许|give permission|Our teachers ___ us to use dictionaries in class.
+avoid|避免/避开|keep away from|We left early to ___ getting stuck in traffic.
+believe|相信/认为|accept as true|I could hardly ___ my eyes when I saw the score.
+collect|收集/采集|gather together|Students will ___ rainwater for the garden.
+common|常见的/普遍的/普通的|often seen or found|Spelling mistakes are ___ among beginners.
+consider|考虑/思考|think carefully about|Would you ___ joining our team?
+continue|继续/持续|keep going|We will ___ reading after the break.
+depend|依靠/依赖/取决于|be determined by|Our plans ___ on the weather.
+describe|描述/描写|say what something is like|Can you ___ the missing bag to me?
+discover|发现|find something previously unknown|What did the scientists ___ in the cave?
+effort|努力/付出|hard work|It took a lot of ___ to finish the race.
+encourage|鼓励/激励|give someone confidence|Teachers ___ us to ask questions.
+environment|环境/自然环境|the natural world around us|Using less plastic helps protect the ___.
+especially|尤其/特别/特别是|more than usual or more than others|I love outdoor sports, ___ tennis.
+explain|解释/说明|make something clear|Can you ___ why the ice melted?
+finally|终于/最后/最终|after a long time|After ten attempts, we ___ solved the puzzle.
+however|然而/不过/但是|in contrast|The route was shorter. ___, it was much steeper.
+unless|除非/如果不|except if|You cannot enter ___ you have a ticket.
+patient|耐心的/有耐心的/有耐心|able to wait calmly|Please be ___ while the file loads.
+prepare|准备/预备|get ready|How did you ___ for the exam?
+prevent|阻止/预防/防止|stop something from happening|A fence can ___ animals from entering the garden.
+progress|进步/进展|movement towards a goal|She has made great ___ in maths.
+realize|意识到/认识到|become aware of a fact|Only then did I ___ how much time we had lost.
+receive|收到/接到|get something sent to you|Did you ___ my email yesterday?
+volunteer|志愿者/义工|someone who helps without pay|She works as a ___ at the animal shelter.`,
     `evidence|证据/依据|facts supporting a claim|The data provide strong ___ for this theory.
 assess|评估/评价|judge the quality or value of|Researchers will ___ the impact of the new policy.
 decline|下降/减少/衰退|a decrease|The chart shows a steady ___ in sales.
@@ -37,7 +93,35 @@ method|方法/办法|a way of doing something|Both teams used the same research 
 reliable|可靠的/可信的|worthy of trust|Repeated tests can give more ___ results.
 source|来源/源头|where something comes from|The report names the ___ of each figure.
 vary|变化/不同/有差异|differ or change|Prices ___ from region to region.
-conclusion|结论|a judgment based on information|The authors reached a different ___.`
+conclusion|结论|a judgment based on information|The authors reached a different ___.
+analyze|分析|examine something in detail|The team will ___ the survey data.
+approach|方法/方式/途径|a way of dealing with a problem|We need a different ___ to waste management.
+assumption|假设/假定|something taken as true without proof|The model rests on the ___ that prices remain stable.
+benefit|益处/好处/利益|a helpful result|One health ___ of walking is better sleep.
+capacity|容量/容纳量|the maximum amount something can hold|The hall has a seating ___ of 500.
+challenge|挑战/难题|a demanding task|Providing clean water remains a major ___.
+consumption|消费/消耗/消耗量|the use of a resource|Better insulation can lower energy ___.
+contrast|对比/差异/反差|a clear difference|There is a sharp ___ between the two regions.
+contribute|贡献/促成/捐助|help bring about a result|Several factors ___ to rising costs.
+data|数据/资料|collected facts and figures|The researchers collected ___ from 300 households.
+demonstrate|展示/证明/演示|show clearly|The experiment will ___ how heat moves through metal.
+distribute|分发/分配|give out among people|Staff will ___ forms to all participants.
+economic|经济的/经济|related to the economy|The report links trade to ___ growth.
+efficient|高效的/有效率的/高效|using little time or energy for a result|The newer engine is more fuel ___ than the old one.
+expand|扩大/扩展/扩张|grow in size or range|The city plans to ___ its rail network.
+impact|影响/冲击|a strong effect|The study examines the ___ of noise on sleep.
+increase|增加/增长/提高|make or become larger|Longer opening hours may ___ sales.
+individual|个人/个体|one person|Each ___ completed a separate questionnaire.
+maintain|维持/保持/维护|keep at the same level|The system helps ___ a stable temperature.
+majority|大多数/多数/大部分|more than half|A clear ___ of respondents supported the plan.
+monitor|监测/监控/监督|check regularly over time|Sensors ___ air quality throughout the day.
+policy|政策/方针|an agreed course of action|The government introduced a new housing ___.
+proportion|比例/占比|a part of a whole|What ___ of the total budget goes to transport?
+require|需要/要求|need or demand|Some courses ___ a written application.
+research|研究/科研|systematic study|The lab conducts ___ into renewable energy.
+resource|资源|a useful supply|Fresh water is a limited natural ___.
+survey|调查/问卷调查|a study asking people questions|A recent ___ asked residents about travel habits.
+trend|趋势/趋向|a general direction of change|The graph shows an upward ___ in demand.`
   ].map(book => book.split('\n').map(row => row.split('|')));
   const normal = s => s.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!。！]+$/,'');
   function parse(text) {
@@ -134,7 +218,7 @@ conclusion|结论|a judgment based on information|The authors reached a differen
     }
     function grade(answer) {
       const s = data.session, i = s.ids[s.pos], [word,meaning,en] = rows()[i];
-      const expected = s.mode==='meaning' ? (s.language==='en' && en ? en + '/' + meaning : meaning) : word;
+      const expected = s.mode==='meaning' ? (s.language==='en' && en ? en + '/' + meaning : meaning) : new Map([['realize','realize/realise'],['analyze','analyze/analyse']]).get(word) || word;
       const ok = !!normal(answer) && expected.split('/').some(value=>normal(value)===normal(answer));
       const old = stat(i);
       const now = new Date();
