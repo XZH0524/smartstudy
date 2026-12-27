@@ -136,6 +136,7 @@
     compareLevels: ['看典型题，比较 {first} 和 {second}', 'Compare {first} and {second} examples'],
     tryExamples: ['试做这两道题', 'Try both examples'],
     schoolSets: ['典型题组', 'Practice sets'],
+    schoolCloze: ['完形填空', 'Cloze'],
     schoolRead: ['阅读理解', 'Reading comprehension'],
     schoolGrammar: ['语篇填空', 'Passage gap-fill'],
     schoolCalculate: ['材料与计算', 'Data and calculations'],
@@ -704,7 +705,7 @@
       <h3 id="school-sets-heading">${t('schoolSets')}</h3>
       <div class="school-set-grid">${sets.map(set => {
           const first = byId.get(set.ids[0]);
-          const kind = subject !== 'english' ? 'schoolCalculate' : first.topic === 'reading' ? 'schoolRead' : 'schoolGrammar';
+          const kind = subject !== 'english' ? 'schoolCalculate' : first.topic === 'vocabulary' ? 'schoolCloze' : first.topic === 'reading' ? 'schoolRead' : 'schoolGrammar';
           return button(`${text(set.title)}<small>${t(kind)} · ${t('questionCount', { n: set.ids.length })}</small>`,
             'school-set', 'secondary school-set-button', `data-set="${escapeHtml(set.id)}"`);
         }).join('')}</div>
@@ -869,9 +870,10 @@
             ? t('setupInfo', { n: pool.length, count: number })
             : science && curriculum ? t('scopePlanned', { course: curricula.find(course => course.id === curriculum)?.label[state.language] || curriculum }) : t('emptyMatch')}</p>
           <p class="inline-error" id="practice-error" role="alert" hidden></p>
+          ${english && !showIELTS ? renderSchoolSets(subject) : ''}
           <details class="practice-extras"><summary>${t('practiceExtras')}</summary>
           ${renderPlacementPanel(subject, placement)}
-        ${!showIELTS && !curriculum ? renderSchoolSets(subject) : ''}
+        ${!english && !curriculum ? renderSchoolSets(subject) : ''}
         ${!showIELTS && !curriculum && !topic ? renderStarterPair(subject, !placement) : ''}
         ${!showIELTS && !curriculum ? `<div class="inline-actions">
           ${button(t(Lessons.workshops[subject]), 'lesson', 'secondary', `data-subject="${subject}"`)}
@@ -1804,7 +1806,7 @@
   }
   if (testing) {
     const script = document.createElement('script');
-    script.src = 'tests.js?v=2.37';
+    script.src = 'tests.js?v=2.38';
     document.body.appendChild(script);
   }
 })();

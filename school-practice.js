@@ -32,6 +32,53 @@
       fields: fields.map(([zh, en, expected]) => ({ label: bi(zh, en), expected, ...(type ? { type } : {}) })) };
   }
 
+  add('radio', 'english', 'vocabulary', 'junior', 'A2', bi('第一次直播', 'On Air'), same(
+    'I had practised my lines all week, but when the red light came on, my hands began to shake. It was my first time on school radio. I looked down at my notes. The page was (1) ___. I had put it on the desk with the writing facing down!\n\n' +
+    'I quickly turned it over and began to read. Halfway through the weather report, I heard a strange sound. My partner Ben was tapping his pen. I pointed at the pen and he (2) ___ at once. The room was quiet again.\n\n' +
+    'After the show, Ben played the recording. I expected to hear a long silence at the start. In fact, the pause lasted just two (3) ___. “It felt like an hour!” I said. The next Friday, when Ben asked who wanted to read the news, I put up my (4) ___ before anyone else.'
+  ), [
+    choice('Which word fits gap (1)?', ['wet', 'blank', 'full', 'missing'], 1,
+      bi('有字的一面朝下，所以看到的是空白的一面。纸还在桌上，排除 missing。', 'The writing was face down. The page was there, but the side facing up was blank.')),
+    choice('Which word fits gap (2)?', ['shouted', 'continued', 'stopped', 'arrived'], 2,
+      bi('下句说房间又安静了，说明 Ben 停止了敲笔。', 'The room became quiet again, so Ben stopped tapping.')),
+    choice('Which word fits gap (3)?', ['seconds', 'days', 'hours', 'weeks'], 0,
+      bi('just 表示实际停顿很短，和感觉像一小时形成反差。', 'Just two seconds contrasts with the hour the pause seemed to last.')),
+    choice('Which word fits gap (4)?', ['voice', 'desk', 'light', 'hand'], 3,
+      bi('Ben 在招募播音员，put up my hand 表示举手自荐。', 'Ben asks for a volunteer. Putting up a hand means offering to do the job.'))
+  ]);
+
+  add('club', 'english', 'reading', 'junior', 'A2', bi('周六活动公告', 'Saturday Workshops'), same(
+    'SATURDAY WORKSHOPS • River Library\nBook one activity online by Thursday at 6 pm. Both activities are free. Please arrive ten minutes before your activity begins.\n\n' +
+    'Map Makers • 9:30–10:30 • Room 2\nDraw a map of your favourite walk. We provide paper and pencils. Bring a photo of a place on your walk.\n\n' +
+    'Sound Hunters • 10:00–11:30 • Meet at the front gate\nRecord sounds in the park. Bring headphones. We have recorders for everyone. If it rains, meet in Room 3 instead and make a sound story indoors.\n\n' +
+    'Friday update: Rain is expected. Sound Hunters will follow the indoor plan. All times stay the same.'
+  ), [
+    choice('When can a student still book a place?', ['Thursday at 5 pm', 'Thursday at 7 pm', 'Friday at noon', 'Saturday at 9 am'], 0,
+      bi('截止时间是周四下午六点。周五的通知只调整活动地点。', 'Booking closes at 6 pm on Thursday. The Friday update only changes the meeting place.')),
+    choice('What should a Map Makers student bring?', ['A pencil', 'A recorder', 'A photo', 'A sheet of paper'], 2,
+      bi('图书馆提供纸和笔，参加者自带沿途照片。', 'Paper and pencils are provided. Each participant brings a photo from the walk.')),
+    choice('Where and when should Sound Hunters meet after the update?', ['At the gate at 9:50', 'In Room 3 at 9:50', 'In Room 2 at 9:20', 'In Room 3 at 10:10'], 1,
+      bi('周五通知启用室内方案，地点改为 3 室。10 点开始，提前十分钟即 9:50。', 'The update moves the group to Room 3. Ten minutes before 10:00 is 9:50.')),
+    choice('Even without the one-activity rule, why could a student not attend both sessions in full?', ['They cost too much.', 'They are in different towns.', 'Both require a recorder.', 'Their times overlap.'], 3,
+      bi('第一场 10:30 结束，第二场 10:00 开始，中间有半小时重叠。', 'Both sessions run between 10:00 and 10:30.'))
+  ]);
+
+  add('queue', 'english', 'reading', 'junior', 'B1', bi('午餐排队调查', 'A Shorter Queue?'), same(
+    'The school lunch line often stretched down the stairs. The student council suggested putting a menu at the start of the line so that students could choose their food before reaching the counter.\n\n' +
+    'On Monday, without the sign, the team timed 30 students. Their average wait was eight minutes. On Tuesday, with the sign, the average for another 30 students was five minutes. “Our sign saved three minutes per person,” said Leo.\n\n' +
+    'Mina was not so sure. She had noticed that a second counter was open on Tuesday. “That could explain the change,” she said. The team decided to run another test over four days, with two counters open each day. They would display the menu on two of those days and time students at the same hour each day.\n\n' +
+    'Leo took down his poster announcing the result. In its place he put a question: “Can a menu save us time?”'
+  ), [
+    choice('How was the sign expected to shorten the wait?', ['By opening another counter.', 'By helping students decide earlier.', 'By moving lunch to a later hour.', 'By offering fewer dishes.'], 1,
+      bi('第一段说明菜单让学生在到达窗口前选好食物。', 'The first paragraph says students could choose before reaching the counter.')),
+    choice('What do the first two days of data show for certain?', ['Everyone saved three minutes.', 'The sign alone reduced waiting time.', 'The two groups ate the same food.', 'The average wait was shorter on Tuesday.'], 3,
+      bi('8 分钟和 5 分钟是两组平均值，无法推出每个人都节省了时间，也无法确定唯一原因。', 'The two averages show a difference between groups, not the effect on each person or its cause.')),
+    choice('Why will the team keep two counters open every day in the next test?', ['To keep another possible cause of the change constant.', 'To make the sign easier to read.', 'To double the number of students timed.', 'To make every wait exactly five minutes.'], 0,
+      bi('第二个窗口也可能缩短排队时间。固定窗口数后，两种菜单条件更好比较。', 'The extra counter could also reduce waiting. Keeping the number fixed makes the comparison fairer.')),
+    choice('What does Leo’s new poster suggest?', ['He thinks the menu has failed.', 'He wants to stop the study.', 'He is willing to check his first conclusion.', 'He believes all students prefer two counters.'], 2,
+      bi('Leo 把宣布结果的海报换成疑问句，说明他愿意重新验证原来的结论。', 'Replacing a claim with a question shows Leo is ready to test his conclusion again.'))
+  ]);
+
   add('repair', 'english', 'reading', 'junior', 'A2', bi('修理午间角', 'The Lunch Repair Corner'), same(
     'When Ava broke the zip on her pencil case, she planned to buy another one. On Tuesday, however, she noticed a sign outside the art room: “Repair Corner, Thursday lunchtime. Bring one small item.” She decided to wait.\n\n' +
     'On Thursday, an older student showed Ava how to sew a small button next to the broken zip. The button held the case shut. “It does not have to look new,” the student said. “It just has to work.” Another visitor, Ben, brought a toy car. There were no spare wheels, so he made one from a bottle cap.\n\n' +

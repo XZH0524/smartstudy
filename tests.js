@@ -200,7 +200,7 @@
       const regular = practice.filter(item => !item.reviewedSchool);
       equal(regular.length, 500);
       equal(regular.filter(item => item.fields).length, 100);
-      equal(practice.length - regular.length, subject.id === 'english' ? 24 : 6);
+      equal(practice.length - regular.length, subject.id === 'english' ? 36 : 6);
     }
     const topic = 'forces-motion';
     const pool = Learning.practicePool(Core.createState(), { subject: 'physics', topic, level: 'L1' });
@@ -1774,9 +1774,10 @@
 
   await test('初高中典型题连续使用同一阅读材料，语篇填空和分步计算支持评分与恢复', async () => {
     const sets = globalThis.EachVeyaSchoolPractice;
-    equal(sets.length, 14);
-    equal(sets.flatMap(set => set.ids).length, 48);
+    equal(sets.length, 17);
+    equal(sets.flatMap(set => set.ids).length, 60);
     const expected = {
+      radio: [1, 2, 0, 3], club: [0, 2, 1, 3], queue: [1, 3, 0, 2],
       repair: [1, 2, 0, 3], library: [3, 1, 2, 0], shade: [1, 0, 2, 3], museum: [2, 1, 0, 2],
       garden: [['opened'], ['brings'], ['to'], ['to share']],
       journals: [['to record'], ['were taken'], ['regularly'], ['in']],
@@ -1798,6 +1799,8 @@
     await resetUi();
     await openSubject('english');
     assert(element('.school-sets').textContent.includes('典型题组'));
+    assert(!element('[data-set="radio"]').closest('details'));
+    assert(element('[data-set="radio"]').textContent.includes('完形填空'));
     click('[data-set="repair"]');
     await waitElement('.school-material[open]');
     const firstMaterial = element('.school-material').textContent;
