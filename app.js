@@ -154,7 +154,10 @@
     cefrScope: ['CEFR 等级用于标注练习难度。起点测试仅涵盖词汇、语法和阅读选择题。', 'CEFR levels label practice difficulty. The placement check covers multiple-choice vocabulary, grammar and reading questions.'],
     cefrTrack: ['通用英语（CEFR）', 'General English (CEFR)'], ieltsTrack: ['雅思备考', 'IELTS preparation'],
     ieltsTarget: ['雅思目标分数', 'IELTS target band'], noTarget: ['暂不设置', 'No target set'],
-    ieltsStatus: ['专项题库和模拟评分尚未开放。目标分数只作为你的备考计划。', 'Exam practice and mock scoring are planned. The band you select is your personal target.'],
+    toeflTrack: ['托福备考', 'TOEFL preparation'], cambridgeTrack: ['剑桥英语', 'Cambridge English'],
+    examSets: ['原创专项练习 · 不提供官方估分', 'Original practice · No official score estimate'],
+    cefrSets: ['CEFR A1–C2 · 题目标注为参考难度', 'CEFR A1–C2 · Estimated text levels'],
+    ieltsStatus: ['目标分数仅用于计划，练习结果不换算雅思分数。', 'Your target is for planning only. Practice results do not predict an IELTS band.'],
     recommendation: ['推荐练习', 'Suggested practice'], englishWeakness: ['近 14 天有 {n} 道待复习错题', '{n} unresolved mistakes from the last 14 days'],
     practiceTopic: ['练这个知识点', 'Practise this topic'], recordTitle: ['学习记录', 'Learning progress'],
     recordSubtitle: ['按知识点查看练习起点、作答表现和最近两周的记录。', 'See practice levels, answers and the last two weeks of activity by topic.'],
@@ -703,14 +706,17 @@
     </details>`;
   }
 
-  function renderSchoolSets(subject) {
-    const sets = schoolPractice.filter(set => set.subject === subject);
+  function renderSchoolSets(subject, track = 'cefr') {
+    const sets = schoolPractice.filter(set => set.subject === subject && (set.exam || 'cefr') === track);
+    const general = subject === 'english' && track === 'cefr';
+    if (general) sets.sort((a,b) => a.level.localeCompare(b.level));
     return `<section class="school-sets" aria-labelledby="school-sets-heading">
-      <h3 id="school-sets-heading">${t('schoolSets')}</h3>
+      <h3 id="school-sets-heading">${track === 'cefr' ? t('schoolSets') : t('examSets')}</h3>
+      ${general ? '<p>'+t('cefrSets')+'</p>' : ''}
       <div class="school-set-grid">${sets.map(set => {
           const first = byId.get(set.ids[0]);
           const kind = subject !== 'english' ? 'schoolCalculate' : first.topic === 'vocabulary' ? 'schoolCloze' : first.topic === 'reading' ? 'schoolRead' : 'schoolGrammar';
-          return button(`${text(set.title)}<small>${t(kind)} · ${t('questionCount', { n: set.ids.length })}</small>`,
+          return button(`${general ? set.level + ' · ' : ''}${text(set.title)}<small>${set.exam ? '' : t(kind) + ' · '}${t('questionCount', { n: set.ids.length })}</small>`,
             'school-set', 'secondary school-set-button', `data-set="${escapeHtml(set.id)}"`);
         }).join('')}</div>
     </section>`;
@@ -826,7 +832,7 @@
     const placement = Learning.latestPlacement(state, subject);
 
     const showIELTS = english && track === 'ielts';
-    const showPractice = !showIELTS;
+    const showPractice = !english || track === 'cefr';
     const stats = Learning.pointStats(state, subject, placement);
     const choices = showPractice ? Learning.practicePool(state, { ...setup, point: '' }, stats) : [];
     const points = new Map(choices.map(q => [q.knowledge.id, text(q.knowledge.label)]));
@@ -858,9 +864,10 @@
         </div>
         ${english && renderWords ? `<a class="word-entry" href="#words">${Art.subject("english")} ${t("words")} <span>→</span></a>` : ""}
         <div class="field-grid subject-field">${selectField('subject', t('subject'), subjectOptions, subject)}</div>
-        ${english ? `<div class="filters study-tracks">${[['cefr', 'cefrTrack'], ['ielts', 'ieltsTrack']].map(([id, label]) =>
+        ${english ? `<div class="filters study-tracks">${[['cefr', 'cefrTrack'], ['ielts', 'ieltsTrack'], ['toefl', 'toeflTrack'], ['cambridge', 'cambridgeTrack']].map(([id, label]) =>
           `<button type="button" class="filter-button ${id === track ? 'active' : ''}" data-action="track" data-track="${id}" aria-pressed="${id === track}">${t(label)}</button>`).join('')}</div>` : ''}
         ${showIELTS ? renderIELTS() : ''}
+        ${!showPractice ? renderSchoolSets(subject, track) : ''}
         ${showPractice ? `
           ${english ? renderEnglishSuggestions() : ''}
           ${science ? selectField('curriculum', t('scienceScope'), courseOptions, curriculum) : ''}
@@ -879,8 +886,8 @@
           <details class="practice-extras"><summary>${t('practiceExtras')}</summary>
           ${renderPlacementPanel(subject, placement)}
         ${!english && !curriculum ? renderSchoolSets(subject) : ''}
-        ${!showIELTS && !curriculum && !topic ? renderStarterPair(subject, !placement) : ''}
-        ${!showIELTS && !curriculum ? `<div class="inline-actions">
+        ${showPractice && !curriculum && !topic ? renderStarterPair(subject, !placement) : ''}
+        ${showPractice && !curriculum ? `<div class="inline-actions">
           ${button(t(Lessons.workshops[subject]), 'lesson', 'secondary', `data-subject="${subject}"`)}
         </div>` : ''}
           </details>
@@ -1811,7 +1818,7 @@
   }
   if (testing) {
     const script = document.createElement('script');
-    script.src = 'tests.js?v=2.39';
+    script.src = 'tests.js?v=2.41';
     document.body.appendChild(script);
   }
 })();

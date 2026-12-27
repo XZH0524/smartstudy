@@ -266,5 +266,121 @@
       '先矮后高或先高后矮，概率相加：¼ × ¾ + ¾ × ¼ = 3/8。','Add short–tall and tall–short: ¼ × ¾ + ¾ × ¼ = 3/8.')
   ]);
 
+  // Keep each passage together. Exam sets are opt-in and excluded from CEFR recommendations.
+  function passage(id, level, zh, en, body, items, exam = '', topic = 'reading') {
+    add(id, 'english', topic, 'general', level, bi(zh, en), same(body), items);
+    if (!exam) return;
+    sets.at(-1).exam = exam;
+    for (const q of questions.slice(-items.length)) {
+      q.exam = exam;
+      if (q.fields) q.skill = 'application';
+      q.focusOnly = true;
+    }
+  }
+
+  function pick(prompt, options, key, zh, en) {
+    return choice(prompt, options.split('|'), key, bi(zh, en));
+  }
+
+  function gap(prompt, answer, zh, en) {
+    return fill(same(prompt), bi(zh, en), [['□','□',answer]], 'text');
+  }
+
+  passage('bus-note','A1','放学留言','After School',
+    'Hi Jo,\nI am at the library. Your blue bag is on my chair at home. Please bring my red book. Meet me at the bus stop at four. We can walk to the park from there.\nSam', [
+    pick('Who wrote the note?', 'Jo|Sam|A driver|A teacher',1,'末尾署名是 Sam。','Sam signs the note.'),
+    pick('Where is the bag?', 'In the park|On a bus|At home|At the library',2,'at home 说明了包的位置。','The bag is on a chair at home.'),
+    pick('What does Sam need?', 'A red book|A blue bag|A chair|A ticket',0,'bring 后面是 my red book。','Sam asks Jo to bring a red book.'),
+    pick('Where will they meet?', 'In the park|At home|At the library|At the bus stop',3,'公园是下一站，见面地点在车站。','They meet at the bus stop before walking to the park.')
+  ]);
+
+  passage('swap','A2','交换书架','The Swap Shelf',
+    'Our class has a new book shelf. You can take a book if you leave another one. Please write your name inside the book you bring. We want stories, not school books.\n\nOn Monday, Mia brought a story about a dog and took a book about space. On Friday she came back with her brother. He had no book to give, so they read together by the window.', [
+    pick('What must you do to take a book home?', 'Pay a fee|Ask Mia|Leave another book|Come on Friday',2,'第一段的 if 引出换书条件。','The rule requires a book in exchange.'),
+    pick('Where should you write your name?', 'Inside the book you bring|On a window|On the shelf|Inside the book you take',0,'注意 bring 指自己带来的书。','Write it in the book you give.'),
+    pick('What did Mia leave on Monday?', 'A school book|A space book|A notebook|A dog story',3,'她带来小狗故事，取走太空书。','She brought the dog story and took the space book.'),
+    pick('Why did her brother read there?', 'He disliked stories.|He had nothing to exchange.|The shelf was closed.|He forgot his name.',1,'弟弟没有带书，不能换走一本。','He had no book to give in return.')
+  ]);
+
+  passage('trail','B1','一条安静的路线','A Quieter Route',
+    'When Luis joined the walking club, the map showed only how long each walk took. His first choice was the shortest walk, but it followed a busy road. By the end, nobody had heard much of the guide’s story about the old town.\n\nLuis suggested adding a sound symbol to the map. For a week, members walked each route twice, once before school and once after. Near the market, a path that was peaceful in the morning became noisy when the stalls opened at three. The club decided to print two maps.\n\nLuis still takes the short walk when he is late. On club days, however, he takes visitors along the river, even though it adds ten minutes.', [
+    pick('What was missing from the first map?', 'Street names, according to Luis|Information about noise|Walking times|The shortest route',1,'旧地图只标时长，后来才增加声音信息。','Only duration was shown initially.'),
+    pick('Why did the club make two maps?', 'The town doubled in size.|Two guides disagreed.|Noise varied by time of day.|The market moved.',2,'市场开摊前后同一路线的噪声不同。','The market path sounded different before and after school.'),
+    pick('What does “it” in “it adds ten minutes” refer to?', 'Taking the river route|Opening a stall|Printing a map|Arriving late',0,'多花时间的是沿河走这件事。','The detour along the river costs extra time.'),
+    pick('What can we infer about Luis?', 'He avoids the road on every trip.|He prefers maps without symbols.|He values speed above all else.|He chooses routes to suit the purpose.',3,'赶时间走近路，带访客时选安静的路线。','His choices differ when he is late and when he guides visitors.')
+  ]);
+
+  passage('seed-bank','B2','种子图书馆','The Seed Library',
+    'A library began lending packets of seeds. Gardeners were asked to return seeds from their harvest, along with notes about the growing conditions. In its first year, fewer than half the packets produced a return. A local columnist called the project a failure.\n\nThe librarian disagreed. Several gardeners had sent detailed accounts of crops that failed in shaded gardens. Those reports helped staff recommend different varieties the following spring. Yet the catalogue recorded only packets received. A gardener who supplied a useful warning counted for exactly as much as one who had simply forgotten the scheme.\n\nThe library now lists observations separately from seed returns. It still buys seeds when supplies run low, and the librarian admits that useful advice alone cannot fill an empty shelf.', [
+    pick('Which measure shaped the columnist’s verdict?', 'Cost per seed|Number of visitors|Share of packets yielding returns|Length of reports',2,'评论紧接在不足一半的归还率之后。','The verdict follows the low return rate.'),
+    pick('How did failed crops help?', 'They removed the need to buy seeds.|They informed advice about planting.|They increased seed stocks.|They reduced shade.',1,'失败记录帮助工作人员调整品种推荐。','Staff changed recommendations using the reports.'),
+    pick('What was wrong with the original catalogue?', 'It hid a meaningful difference between two groups.|It counted every note twice.|It excluded successful crops.|It listed costs as returns.',0,'提供观察和完全忘记的人都显示为零归还。','Useful observers and inactive members appeared identical.'),
+    pick('Why include the librarian’s final admission?', 'To reject all observations|To excuse lost notes|To announce a closure|To acknowledge a practical limit',3,'信息有价值，但种子库存仍需补充。','Advice cannot replenish physical stocks.')
+  ]);
+
+  passage('archive','C1','档案中的空白','Gaps in the Archive',
+    'A searchable collection of factory letters seems to offer an unusually direct account of working life. Its editors have even charted a steep decline in complaints after 1910. Tempting as it is to credit the reforms introduced that year, the timetable of a less celebrated innovation deserves attention.\n\nIn 1910 the factory installed a box for unsigned complaints. Its contents were read aloud at weekly meetings and then destroyed. Signed letters continued to be filed. The reform may well have improved conditions, but it also coincided with a change in the likelihood that dissatisfaction would leave a permanent trace.\n\nMeeting minutes survive for two departments. They record the time spent discussing complaints, though not the number raised. Such evidence is hardly a substitute for the lost slips. It does, however, complicate any account that treats the archive as a transparent window onto the factory floor.', [
+    pick('What is the “less celebrated innovation”?', 'A new filing team|The complaint box|A digital catalogue|Shorter meetings',1,'第二段介绍了同年设立的匿名意见箱。','The next paragraph identifies the box installed in 1910.'),
+    pick('Which assumption does the chart-based interpretation require?', 'All reforms were costly.|All letters were unsigned.|Workers attended meetings daily.|Complaints were similarly likely to be preserved across periods.',3,'依据存档量推断实际投诉量，需要留存机会可比。','The inference relies on comparable preservation rates.'),
+    pick('What can the minutes establish directly?', 'The exact number of slips|The authors of complaints|Discussion time in two departments|Factory-wide satisfaction',2,'会议记录只给出了两个部门讨论投诉的时间。','The surviving minutes record duration, not counts.'),
+    pick('Which view best captures the writer’s position?', 'Conditions may have improved, but the chart alone cannot establish that.|The reforms certainly failed.|Unsigned complaints are always unreliable.|The minutes replace the missing slips.',0,'作者承认改善的可能，同时指出证据的限制。','The writer allows for improvement while questioning its proof.')
+  ]);
+
+  passage('translation','C2','译者的选择','The Translator’s Alibi',
+    'Reviewers praised the translation for its unobtrusiveness. The author, they said, had been allowed to speak. An odd compliment, given that in the original the author is forever interrupting herself, qualifying a noun three lines after it has appeared and leaving the reader to decide which of two incompatible assurances to distrust.\n\nThe translator has an engaging defence. A hesitation that once sounded conversational now strikes contemporary readers as a studied eccentricity. To reproduce it verbatim would therefore be to invent an affectation. Fair enough. But in smoothing every hesitation away, the translation supplies the one assurance the original so elaborately withholds: that the teller knows precisely what she means.\n\nOne might wish for a translation less scrupulously faithful to the ease with which the book was once read, and more alert to the unease with which, even then, it was understood.', [
+    pick('What is ironic about the reviewers’ praise?', 'They object to conversational prose.|They prefer translations to originals.|They celebrate an authorial voice whose interruptions have been removed.|They mistake the translator for a reviewer.',2,'被赞为作者本色的流畅感，恰好抹去了原作不断自我修正的特点。','The praised fluency erases a distinctive feature of the voice.'),
+    pick('What premise underpins the translator’s defence?', 'The social effect of a stylistic device can change over time.|All hesitation is artificial.|Modern readers avoid long novels.|The original was deliberately archaic.',0,'原先自然的停顿如今可能显得刻意。','Formerly casual hesitations can now sound affected.'),
+    pick('What work does “Fair enough” do?', 'It withdraws the entire criticism.|It marks a change of speaker.|It endorses literal imitation.|It concedes a point before challenging the remedy.',3,'先承认照搬有问题，再质疑全删的做法。','It accepts the diagnosis before disputing the solution.'),
+    pick('What distinction drives the final sentence?', 'Private reading versus public performance|Surface readability versus uncertainty of interpretation|Historical truth versus fiction|Length versus precision',1,'ease 指阅读流畅，unease 指理解时仍有疑虑。','A readable text can still unsettle the reader’s interpretation.')
+  ]);
+
+  passage('ielts-roofs','B2','屋顶研究 · 摘要填空','Roof Study · Summary Completion',
+    'A city team compared two identical sheds. One roof was covered with pale tiles and the other with dark tiles. Sensors recorded the temperature just below each roof every ten minutes. At noon the gap between the readings was greatest. By sunset it had almost disappeared.\n\nThe trial ran for six weeks in a dry coastal town. Before advising inland communities, the researchers plan to repeat it in a valley where fog often lasts until midday.\n\nComplete the summary with ONE WORD from the passage for each gap.\nThe team varied the colour of the (1) ___. They used (2) ___ to collect readings. The greatest difference occurred at (3) ___. The next location is often affected by (4) ___.', [
+    gap('Gap 1','tiles','两座小屋的瓦片颜色不同。','Pale and dark describe the tiles.'),
+    gap('Gap 2','sensors','记录温度的设备是第一段的 Sensors。','Sensors recorded the readings.'),
+    gap('Gap 3','noon','差值最大对应 greatest，时间是正午。','The gap was greatest at noon.'),
+    gap('Gap 4','fog','下一处地点是常有雾的山谷。','Fog often lasts until midday in the valley.')
+  ],'ielts');
+
+  passage('ielts-ferry','C1','渡轮试行 · 段落标题','Ferry Trial · Matching Headings',
+    'A. Commuters repeatedly complained that the ferry was slow. Yet a journey audit showed that passengers spent more time waiting to board than crossing the river.\n\nB. Instead of buying a faster boat, the operator introduced timed boarding passes. Travellers without smartphones could collect printed passes from kiosks.\n\nC. Average queues shortened, but cyclists now had to wait for a member of staff to unlock a separate gate. Several missed their allotted crossing.\n\nD. The operator will compare passenger diaries with gate records before deciding whether to retain the system. Neither source alone captures people who left before boarding.', [
+    pick('Best heading for A?', 'A costly replacement|Locating the real delay|Fewer commuters|An unexpected safety benefit',1,'审查区分乘船和等候时间。','The audit identifies waiting as the larger delay.'),
+    pick('Best heading for B?', 'A ticket price rise|A second route|An online-only service|A new system with two ways to access it',3,'电子和纸质两种方式都能取票。','Timed passes are available digitally and on paper.'),
+    pick('Best heading for C?', 'An improvement with uneven benefits|An end to missed crossings|A rise in all waiting times|The removal of a gate',0,'平均排队时间缩短，骑车人却遇到障碍。','Shorter queues conceal a problem for cyclists.'),
+    pick('Best heading for D?', 'A final decision|Abandoning passenger feedback|Combining evidence before a decision|Replacing the entire fleet',2,'决定之前计划比对两类记录。','Diaries and gate records will be compared.')
+  ],'ielts');
+
+  passage('toefl-email','B1','校园邮件 · 信息判断','Campus Email · Reading for Details',
+    'From: Media Desk\nSubject: Equipment collection\nYour microphone is ready. While the main desk is being painted, collect equipment from Studio B between 2 and 5 pm. Bring your student card. If a classmate collects it for you, email us their name in advance. They must show their own card.\n\nPlease return the microphone to the usual locker by 9 am on Monday. The temporary arrangements apply only to collection.', [
+    pick('Why was this email sent?', 'To cancel a booking|To change a course|To request a payment|To explain pickup arrangements',3,'邮件说明临时领取地点和要求。','It provides instructions for collecting equipment.'),
+    pick('Where can the student pick up the microphone?', 'Studio B|The main desk|The locker|A classroom',0,'装修期间到 B 室领取。','Studio B is the temporary pickup site.'),
+    pick('What must the borrower do before sending a classmate?', 'Lend them a card|Reserve a locker|Email the classmate’s name|Change the return date',2,'提前发邮件告知代领人的姓名。','The borrower must name the collector in advance.'),
+    pick('Which instruction still applies on Monday?', 'Collect a card at 2 pm.|Use the usual locker for returns.|Return the item to Studio B.|Wait until 5 pm.',1,'临时安排只影响领取。','The usual return locker is still in use.')
+  ],'toefl');
+
+  passage('toefl-sand','B2','学术短文 · 沙丘','Academic Passage · Dunes',
+    'When wind carries sand across a bare beach, even a small obstacle can slow the air close to the ground. Some grains then settle behind it. A young plant may serve as such an obstacle, gradually collecting a mound of sand around its base.\n\nBurial usually limits plant growth. Certain dune grasses, however, produce new shoots as sand accumulates. These shoots trap still more grains, reinforcing the process. This feedback has limits. If deposition is too rapid, the new shoots cannot reach the light.\n\nFor this reason, counting the plants on a beach at a single moment tells us little about how quickly its dunes will grow. The rate at which sand arrives matters too.', [
+    pick('What causes some grains to settle?', 'Slower air near an obstacle|A rise in temperature|Brighter light|A lack of salt',0,'障碍物使近地气流减慢，沙粒沉积。','The obstacle slows the air carrying the grains.'),
+    pick('“Reinforcing” is closest in meaning to ...', 'measuring|reversing|strengthening|interrupting',2,'新芽会进一步拦截沙粒，形成加强作用。','More shoots trap more sand, strengthening the process.'),
+    pick('Why mention shoots failing to reach light?', 'To explain why wind stops|To show a limit to the feedback|To compare two beaches|To prove all burial is beneficial',1,'过快的沉积超过新芽的生长速度。','Rapid burial can overwhelm the growth response.'),
+    pick('What else should a researcher measure besides plant numbers?', 'Tourist numbers|The colour of the shoots|The age of the beach|The rate of sand deposition',3,'末段指出沙粒到达的速率也是关键变量。','The last sentence identifies sand supply over time.')
+  ],'toefl');
+
+  passage('cambridge-cloze','B2','词汇搭配 · 完形填空','B2 First · Multiple-choice Cloze',
+    'When our theatre group decided to put on a play, I agreed to (1) ___ responsibility for the lighting. At first I found it hard to (2) ___ track of the changes in the script. I started keeping a notebook so I could (3) ___ back to my notes during rehearsals. In the end, all that preparation (4) ___ off: every light came on at the right moment.', [
+    pick('Gap 1','do|make|take|hold',2,'take responsibility for 表示负责。','The phrase is take responsibility for.'),
+    pick('Gap 2','keep|save|catch|stay',0,'keep track of 表示持续掌握变化。','Keep track of means to follow changes.'),
+    pick('Gap 3','reply|refer|repeat|recall',1,'refer back to 表示回头查阅。','Refer back to means consult again.'),
+    pick('Gap 4','went|took|put|paid',3,'付出得到回报用 pay off，过去式为 paid off。','Paid off means produced a good result.')
+  ],'cambridge','vocabulary');
+
+  passage('cambridge-forms','C1','词形转换 · 展览筹备','C1 Advanced · Word Formation',
+    'Use the word in capitals to form a word that fits each gap.\n\nThe museum invited local residents to comment on the proposed exhibition. Their (1) ___ (RESPOND) was overwhelmingly positive. Several visitors stressed the (2) ___ (IMPORTANT) of clear labels. The designers therefore tested the text for (3) ___ (READABLE) before printing it. They also asked two historians to check the factual (4) ___ (ACCURATE) of every caption.', [
+    gap('Gap 1 · RESPOND','response','Their 后需名词，was 提示用单数。','The possessive and singular verb require response.'),
+    gap('Gap 2 · IMPORTANT','importance','the importance of 表示……的重要性。','The noun in the importance of is required.'),
+    gap('Gap 3 · READABLE','readability','for 后用名词，去掉 -ble 再加 -bility。','The noun readability means ease of reading.'),
+    gap('Gap 4 · ACCURATE','accuracy','factual 修饰名词 accuracy，表示事实准确性。','The adjective factual modifies the noun accuracy.')
+  ],'cambridge','grammar');
+
   globalThis.EachVeyaSchoolPractice = sets;
 })();

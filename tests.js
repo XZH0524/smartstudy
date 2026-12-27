@@ -200,7 +200,7 @@
       const regular = practice.filter(item => !item.reviewedSchool);
       equal(regular.length, 500);
       equal(regular.filter(item => item.fields).length, 100);
-      equal(practice.length - regular.length, subject.id === 'english' ? 36 : 6);
+      equal(practice.length - regular.length, subject.id === 'english' ? 60 : 6);
     }
     const topic = 'forces-motion';
     const pool = Learning.practicePool(Core.createState(), { subject: 'physics', topic, level: 'L1' });
@@ -1807,9 +1807,13 @@
 
   await test('初高中典型题连续使用同一阅读材料，语篇填空和分步计算支持评分与恢复', async () => {
     const sets = globalThis.EachVeyaSchoolPractice;
-    equal(sets.length, 17);
-    equal(sets.flatMap(set => set.ids).length, 60);
+    equal(sets.length, 29);
+    equal(sets.flatMap(set => set.ids).length, 108);
     const expected = {
+      'bus-note':[1,2,0,3],swap:[2,0,3,1],trail:[1,2,0,3],'seed-bank':[2,1,0,3],archive:[1,3,2,0],translation:[2,0,3,1],
+      'ielts-roofs':[['tiles'],['sensors'],['noon'],['fog']], 'ielts-ferry':[1,3,0,2],
+      'toefl-email':[3,0,2,1],'toefl-sand':[0,2,1,3],
+      'cambridge-cloze':[2,0,1,3],'cambridge-forms':[['response'],['importance'],['readability'],['accuracy']],
       radio: [1, 2, 0, 3], club: [0, 2, 1, 3], queue: [1, 3, 0, 2],
       repair: [1, 2, 0, 3], library: [3, 1, 2, 0], shade: [1, 0, 2, 3], museum: [2, 1, 0, 2],
       garden: [['opened'], ['brings'], ['to'], ['to share']],
@@ -1822,7 +1826,7 @@
     for (const set of sets) {
       const items = set.ids.map(id => byId.get(id));
       equal(new Set(items.map(q => q.material)).size, 1);
-      assert(items.every(q => !q.focusOnly && q.reviewedSchool && q.level === set.level && q.schoolSet === set.id));
+      assert(items.every(q => q.focusOnly === Boolean(set.exam) && q.exam === set.exam && q.reviewedSchool && q.level === set.level && q.schoolSet === set.id));
       for (const [i, value] of expected[set.id].entries()) {
         const answer = Array.isArray(value) ? value.map(String) : value;
         assert(Core.evaluateAnswer(items[i], answer).correct, items[i].id);
@@ -2016,20 +2020,35 @@
     assert(!Core.getMistakes(read(), questions).some(item => item.question.id === mistakeId));
   });
 
+  await test('独立考试入口、材料和答题计分', async () => {
+    for (const [track,id] of [['ielts','ielts-roofs'],['toefl','toefl-email'],['cambridge','cambridge-forms']]) {
+      await resetUi();
+      await openSubject('english');
+      click('[data-track="'+track+'"]');
+      equal(document.querySelectorAll('.school-set-button').length,2);
+      click('[data-set="'+id+'"]');
+      await waitElement('#question-title');
+      equal(current().exam,track);
+      await finishQuestions(()=>true);
+      equal(read().sessions.at(-1).correct,4);
+    }
+    await resetUi();
+  });
+
   await test('英语主题/等级与雅思目标相互独立，切换中英文可继续', async () => {
     await openSubject('english');
     change('language', 'zh');
     change('topic', 'reading');
     assert(!document.querySelector('#difficulty'));
-    assert(element('#setup-info').textContent.includes('19 道'));
+    assert(element('#setup-info').textContent.includes('23 道'));
     click('[data-track="ielts"]');
     change('ielts-target', '7.0');
     equal(read().preferences.ieltsTarget, '7.0');
     equal(read().preferences.englishLevel, null);
     assert(!document.querySelector('#difficulty'));
-    assert(element('.ielts-panel').textContent.includes('专项题库和模拟评分尚未开放'));
+    assert(element('.ielts-panel').textContent.includes('练习结果不换算雅思分数'));
     change('language', 'en');
-    assert(element('.ielts-panel').textContent.includes('mock scoring are planned'));
+    assert(element('.ielts-panel').textContent.includes('do not predict an IELTS band'));
     click('[data-track="cefr"]');
     assert(!document.querySelector('#difficulty'));
     equal(element('#topic').value, 'reading');
