@@ -116,11 +116,14 @@
           && field.label.zh.includes('□') && field.label.en.includes('□')), item.id);
         if (!item.options) continue;
       }
-      equal(item.options.length, 4);
+      if (item.judgment) {
+        equal(item.exam, 'ielts');
+        equal(item.options.map(o=>o.en), ['TRUE','FALSE','NOT GIVEN']);
+      } else equal(item.options.length, 4);
       assert(Number.isInteger(item.answer) && !!item.options[item.answer], item.id);
       for (const lang of ['zh', 'en']) {
         assert(item.options.every(option => typeof option[lang] === 'string' && option[lang].length), item.id);
-        assert(new Set(item.options.map(option => option[lang])).size === 4, `Repeated option in ${item.id}`);
+        assert(new Set(item.options.map(option => option[lang])).size === (item.judgment ? 3 : 4), `Repeated option in ${item.id}`);
       }
     }
   });
@@ -1468,7 +1471,7 @@
       });
       click('button[form="numeric-answer-form"]');
     } else {
-      const answer = correct ? item.answer : (item.answer + 1) % 4;
+      const answer = correct ? item.answer : (item.answer + 1) % item.options.length;
       click(`[data-choice="${answer}"]`);
       click('[data-action="grade"]');
     }
@@ -1807,13 +1810,49 @@
 
   await test('初高中典型题连续使用同一阅读材料，语篇填空和分步计算支持评分与恢复', async () => {
     const sets = globalThis.EachVeyaSchoolPractice;
-    equal(sets.length, 29);
-    equal(sets.flatMap(set => set.ids).length, 108);
+    equal(sets.length, 65);
+    equal(sets.flatMap(set => set.ids).length, 396);
     const expected = {
       'bus-note':[1,2,0,3],swap:[2,0,3,1],trail:[1,2,0,3],'seed-bank':[2,1,0,3],archive:[1,3,2,0],translation:[2,0,3,1],
       'ielts-roofs':[['tiles'],['sensors'],['noon'],['fog']], 'ielts-ferry':[1,3,0,2],
       'toefl-email':[3,0,2,1],'toefl-sand':[0,2,1,3],
       'cambridge-cloze':[2,0,1,3],'cambridge-forms':[['response'],['importance'],['readability'],['accuracy']],
+      "ielts-canal": [1,2,0,0,["pontoon"],["rubber"],["camera"],["October"]],
+      "ielts-night": [1,2,0,1,["midnight"],["moths"],["wind"],["balconies"]],
+      "ielts-pottery": [0,1,2,1,["river"],["shell"],["kiln"],["tools"]],
+      "ielts-queueing": [1,2,0,0,["minutes"],["questionnaire"],["newcomers"],["range"]],
+      "ielts-snow": [1,0,2,1,["density"],["forest"],["radio"],["mild"]],
+      "ielts-labels": [1,0,2,1,["question"],["booklet"],["entrance"],["sculpture"]],
+      "ielts-orchard": [0,1,2,0,["hedge"],["bees"],["morning"],["thermometers"]],
+      "ielts-textiles": [1,0,1,2,["seam"],["scanner"],["storage"],["pigments"]],
+      "ielts-cargo": [1,2,0,1,["garage"],["shortcuts"],["estimate"],["auditor"]],
+      "ielts-maps": [0,1,2,1,["diary"],["tower"],["height"],["pencil"]],
+      "ielts-librarybus": [0,1,1,2,["station"],["survey"],["Saturdays"],["grant"]],
+      "ielts-acoustics": [0,1,1,2,["panels"],["seat"],["stage"],["guide"]],
+      "toefl-studio": [2,0,3,1,3,2,1,0],
+      "toefl-fieldtrip": [1,3,2,0,2,1,0,3],
+      "toefl-cafe": [0,1,3,2,1,0,2,3],
+      "toefl-bark": [2,0,3,1,3,2,1,0],
+      "toefl-sediment": [1,3,2,0,2,1,0,3],
+      "toefl-printing": [0,1,3,2,1,0,2,3],
+      "toefl-shadows": [["intervals"],["position"],["shorter"],["length"],["increase"],["comparison"],["difference"],["discussion"]],
+      "toefl-bridges": [["identical"],["support"],["ridges"],["resistant"],["gradually"],["influence"],["average"],["additional"]],
+      "toefl-memory": [["sentence"],["variety"],["equal"],["similar"],["recall"],["meaning"],["sample"],["conclusion"]],
+      "toefl-tides": [["boundary"],["prevent"],["crevices"],["severe"],["demand"],["limited"],["distribution"],["competition"]],
+      "toefl-noise": [["microphone"],["duration"],["weight"],["contrast"],["finding"],["reflect"],["experiment"],["explanation"]],
+      "toefl-migration": [["shortest"],["detour"],["advantage"],["distance"],["model"],["predictions"],["cautious"],["considerably"]],
+      "cambridge-volunteer": [["generosity"],["necessary"],["attendance"],["introduction"],["politely"],["emergency"],["satisfying"],["friendships"]],
+      "cambridge-festival": [["gathering"],["popularity"],["selection"],["independently"],["adaptation"],["imaginative"],["failure"],["success"]],
+      "cambridge-repairclub": [["reuse"],["practical"],["beginners"],["assessment"],["unsafe"],["donations"],["valuable"],["importance"]],
+      "cambridge-walking": [["investigation"],["absence"],["width"],["confusing"],["accessible"],["regularly"],["significant"],["residential"]],
+      "cambridge-reviewers": [["reliability"],["discrepancy"],["unnoticed"],["responsibility"],["accidentally"],["preparation"],["consistent"],["transparency"]],
+      "cambridge-theatre": [["simplicity"],["distraction"],["recognisable"],["illusion"],["motionless"],["surprisingly"],["originality"],["precision"]],
+      "cambridge-cycling": [["by"],["of"],["long"],["off"],["to"],["than"],["up"],["of"]],
+      "cambridge-readingclub": [["a"],["it"],["on"],["off"],["of"],["to"],["is"],["if"]],
+      "cambridge-market": [["until"],["from"],["of"],["when"],["whether"],["in"],["as"],["few"]],
+      "cambridge-underground": [["a"],["who"],["with"],["which"],["only"],["to"],["that"],["than"]],
+      "cambridge-debate": [["in"],["to"],["on"],["the"],["than"],["out"],["out"],["of"]],
+      "cambridge-restoration": [["than"],["to"],["spite"],["until"],["for"],["have"],["it"],["as"]],
       radio: [1, 2, 0, 3], club: [0, 2, 1, 3], queue: [1, 3, 0, 2],
       repair: [1, 2, 0, 3], library: [3, 1, 2, 0], shade: [1, 0, 2, 3], museum: [2, 1, 0, 2],
       garden: [['opened'], ['brings'], ['to'], ['to share']],
@@ -1827,7 +1866,14 @@
       const items = set.ids.map(id => byId.get(id));
       equal(new Set(items.map(q => q.material)).size, 1);
       assert(items.every(q => q.focusOnly === Boolean(set.exam) && q.exam === set.exam && q.reviewedSchool && q.level === set.level && q.schoolSet === set.id));
+      equal(expected[set.id].length,items.length);
       for (const [i, value] of expected[set.id].entries()) {
+        if(set.exam){
+          const q = items[i];
+          const wrong = q.fields ? ['zzzzzz'] : (q.answer + 1) % q.options.length;
+          assert(Core.evaluateAnswer(q, wrong)?.correct === false, q.id);
+          for(const alt of q.fields?.[0].accepted || []) assert(Core.evaluateAnswer(q,[alt]).correct,q.id);
+        }
         const answer = Array.isArray(value) ? value.map(String) : value;
         assert(Core.evaluateAnswer(items[i], answer).correct, items[i].id);
       }
@@ -2021,16 +2067,25 @@
   });
 
   await test('独立考试入口、材料和答题计分', async () => {
-    for (const [track,id] of [['ielts','ielts-roofs'],['toefl','toefl-email'],['cambridge','cambridge-forms']]) {
+    for (const [track,id] of [['ielts','ielts-roofs'],['toefl','toefl-email'],['cambridge','cambridge-forms'],
+      ['ielts','ielts-canal'],['toefl','toefl-shadows'],['toefl','toefl-bark'],['cambridge','cambridge-volunteer'],['cambridge','cambridge-debate']]) {
       await resetUi();
       await openSubject('english');
       click('[data-track="'+track+'"]');
-      equal(document.querySelectorAll('.school-set-button').length,2);
+      equal(document.querySelectorAll('.school-set-button').length,14);
       click('[data-set="'+id+'"]');
       await waitElement('#question-title');
       equal(current().exam,track);
+      const total = globalThis.EachVeyaSchoolPractice.find(set=>set.id===id).ids.length;
+      assert(element('.school-material').textContent.length>100);
+      if(id==='ielts-canal') {
+        equal(document.querySelectorAll('.option').length,3);
+        replayStorage(key);
+        equal(current().id,'school-ielts-canal-1');
+      }
+      fitsViewport();
       await finishQuestions(()=>true);
-      equal(read().sessions.at(-1).correct,4);
+      equal(read().sessions.at(-1).correct,total);
     }
     await resetUi();
   });

@@ -711,7 +711,7 @@
     const general = subject === 'english' && track === 'cefr';
     if (general) sets.sort((a,b) => a.level.localeCompare(b.level));
     return `<section class="school-sets" aria-labelledby="school-sets-heading">
-      <h3 id="school-sets-heading">${track === 'cefr' ? t('schoolSets') : t('examSets')}</h3>
+      <h3 id="school-sets-heading">${track === 'cefr' ? t('schoolSets') : t('examSets') + ' · ' + t('questionCount', { n: sets.reduce((total, set) => total + set.ids.length, 0) })}</h3>
       ${general ? '<p>'+t('cefrSets')+'</p>' : ''}
       <div class="school-set-grid">${sets.map(set => {
           const first = byId.get(set.ids[0]);
@@ -1818,7 +1818,7 @@
   }
   if (testing) {
     const script = document.createElement('script');
-    script.src = 'tests.js?v=2.41';
+    script.src = 'tests.js?v=2.42';
     document.body.appendChild(script);
   }
 })();
