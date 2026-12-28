@@ -410,6 +410,12 @@
     const s=state.active;
     if (s?.subject!=='english' || !['practice','diagnostic','review'].includes(s.mode)) return state;
     const ids=s.questionIds.map((id,i)=>i<s.index || s.answers[id]!==undefined ? id : byId.get(id)?.wholeId || id);
+    // An unstarted repeat check can give immediate feedback. Never reclassify
+    // submitted answers, dedicated diagnostics or a different exam track.
+    const repeat=s.mode==='diagnostic' && !s.index && !Object.keys(s.answers).length &&
+      ids.every(id=>byId.get(id) && !byId.get(id).diagnosticOnly && !byId.get(id).exam) &&
+      roundProfile(state,'english','cefr').tested;
+    if(repeat) return {...state,active:{...s,mode:'practice',questionIds:[...new Set(ids)]}};
     if(ids.every((id,i)=>id===s.questionIds[i])) return state;
     return {...state,active:{...s,questionIds:[...new Set(ids)]}};
   }
@@ -476,13 +482,18 @@
   function roundProfile(state, subject, track = 'cefr') {
     const exam = subject === 'english' && track !== 'cefr' ? track : '';
     const match = q => q?.subject === subject && (q.exam || '') === exam;
-    const tested = state.sessions.some(s => s.mode === 'diagnostic' && s.subject === subject &&
-      (subject!=='english' || exam || adaptiveCheck(s) || s.questionIds.every(id=>byId.get(id)?.diagnosticOnly)) && s.questionIds.length && s.questionIds.every(id => match(byId.get(id))));
+    // Completion survives changes to starting level and round size. Only
+    // placementResult decides whether a numeric recommendation is warranted.
+    const completed = state.sessions.some(s => s.mode === 'diagnostic' && s.subject === subject &&
+      s.questionIds.length && s.questionIds.every(id => match(byId.get(id))));
+    const practiceSessions = new Set(state.sessions.filter(s=>s.subject===subject && s.mode==='practice').map(s=>s.id));
+    const practiced = new Set();
     const rows = new Map(), seen = new Set();
     for (const a of Core.reportableAttempts(state)) {
       const q = byId.get(a.questionId);
       if (!match(q) || q.retired || !['practice','diagnostic'].includes(a.mode) ||
           (!exam && q.focusOnly && !q.whole && !q.knowledge.foundation && !q.diagnosticOnly) || seen.has(q.id)) continue;
+      if(a.mode==='practice' && practiceSessions.has(a.sessionId) && !q.diagnosticOnly) practiced.add(q.wholeId||q.id);
       seen.add(q.id);
       const key = area(q);
       if (!rows.has(key)) rows.set(key, { key, samples: [] });
@@ -497,6 +508,7 @@
       const independent = row.samples.reduce((n,a)=>n+(a.hinted?0:a.credit),0);
       row.need = row.total < 2 ? .5 : (row.total - independent + 1) / (row.total + 2);
     }
+    const tested = completed || (subject==='english' && !exam && practiced.size>=5);
     return { exam, tested, rows };
   }
 

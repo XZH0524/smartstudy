@@ -2105,6 +2105,49 @@
     }
   });
 
+  await test('旧版 A1 测评已完成，升级后直接进入练习，不能据此虚构新等级',async()=>{
+    await resetUi();
+    const ids=questions.filter(q=>q.subject==='english' && q.level==='A1' && !q.diagnosticOnly && !q.focusOnly && !q.retired && !q.fields).slice(0,5).map(q=>q.id);
+    let saved=start({subject:'english',mode:'diagnostic',ids,count:5});
+    for(const id of ids) saved=Core.advanceSession(answerCurrent(saved,true),questions);
+    saved=Backup.parse(Backup.serialize(saved),questions);
+    assert(!Learning.latestPlacement(saved,'english'));
+    assert(Learning.roundProfile(saved,'english').tested);
+    for(const track of ['ielts','toefl','cambridge']) assert(!Learning.roundProfile(saved,'english',track).tested);
+    const pending=Learning.automaticRound(Core.createState(),{subject:'english',track:'cefr',count:10});
+    const active=start(pending,saved);
+    const partial=answerCurrent(active,true);
+    equal(Learning.wholeRound(partial).active,partial.active);
+    Core.saveState(localStorage,key,active);replayStorage(key);
+    await go('home','.hero');click('.hero [data-action="resume"]');
+    await waitElement('#question-title');
+    equal(element('.eyebrow').textContent,'自主练习');
+    await answerUi(true);
+    equal(read().active.mode,'practice');
+    equal(read().active.questionIds,pending.ids);
+    equal(read().attempts.slice(0,5),saved.attempts);
+    replayStorage(key);
+    await finishQuestions(()=>true);
+    click('.result-buttons [data-action="subject"]');
+    await waitElement('#practice-form');
+    assert(!element('#practice-form').textContent.includes('起点测试'));
+    submitForm();await waitElement('#question-title');
+    equal(read().active.mode,'practice');
+    await resetUi();
+  });
+
+  await test('历史普通英语练习至少五道不同题才免测，重复和未完成练习不充数',()=>{
+    const ids=questions.filter(q=>q.subject==='english' && !q.diagnosticOnly && !q.focusOnly && !q.retired && !q.fields).slice(0,5).map(q=>q.id);
+    const four=answerPractice(Core.createState(),ids.slice(0,4),[true,true,false,true]);
+    const repeat=answerPractice(four,[ids[0]],[true]);
+    assert(!Learning.roundProfile(repeat,'english').tested);
+    const fifth=answerCurrent(start({subject:'english',ids:[ids[4]],count:1},repeat),true);
+    assert(!Learning.roundProfile(fifth,'english').tested);
+    const done=Core.advanceSession(fifth,questions);
+    equal(Learning.automaticRound(done,{subject:'english',count:10}).mode,'practice');
+    assert(!Learning.latestPlacement(done,'english'));
+  });
+
   await test('旧版第四空续做整篇，漏填不可提交，每空单独判分',async()=>{
     await resetUi();
     const q=byId.get('passage-garden');

@@ -104,7 +104,7 @@
     available: ['{n} 个科目可练习', '{n} subjects ready to explore'], questionBank: ['{n} 道练习题', '{n} practice questions'], coverage: ['累计作答 {n} 次', '{n} answers submitted'],
     start: ['开始练习', 'Start practice'], lastWeek: ['最近 7 天', 'The last 7 days'], activity: ['每日作答', 'Daily answers'],
     setupTitle:['开始练习','Start practising'],setupSub:['选好方向和题量，系统会自动搭配知识点和题型。','Choose a track and length. We mix the skills and formats.'],
-    autoCheck:['首次先做混合测评，完成后查看各项正确率。测评中不显示答案。','Start with a mixed check. See answers and skill accuracy at the end.'],
+    autoCheck:['当前方向首次做混合测评。最后一题提交后点「查看结果」，下一组自动进入练习。','Start with a mixed check. Select See results after the last answer to move on to practice.'],
     autoNext:['优先练习薄弱项，穿插已熟悉的内容。','Practise weaker areas more often, with some familiar material mixed in.'],
     roundSkills:['近期各项正确率','Recent accuracy by skill'],fewAnswers:['样本少','Limited data'],moreNext:['加强练习','Extra practice'],
     sampleRule:['各项取最近 12 道不同题的首次作答。至少两题才调整比例，使用提示会影响推荐。','First attempts on up to 12 distinct items per skill. We adjust after at least two answers and account for hints.'],
@@ -1736,7 +1736,7 @@
   }
   if (testing) {
     const script = document.createElement('script');
-    script.src = 'tests.js?v=2.44';
+    script.src = 'tests.js?v=2.45';
     document.body.appendChild(script);
   }
 })();
