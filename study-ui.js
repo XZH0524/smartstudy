@@ -563,7 +563,7 @@
       if (plan.bankReview) tasks.push({ label: t('planBankReview', {
         subject: subjects.find(item => item.id === plan.bankReview.subject).label[language()], n: plan.bankReview.count
       }), action: 'plan-review', key: 'bank:' + plan.bankReview.subject, reason: 'planReasonBank' });
-      if (plan.practice) tasks.push({ label: t('planStart', { topic: topics[plan.practice.topic][language()], n: plan.practice.count }),
+      if (plan.practice) tasks.push({ label: subjectName(plan.practice.subject)+' · '+t('adaptivePractice'),
         action: 'plan-practice', key: 'practice:' + plan.practice.topic, reason: plan.practiceReason });
       if (active) tasks.unshift({ label: t('resume'), action: 'resume', reason: 'planReasonResume' });
       const [first, ...extra] = tasks;
@@ -581,10 +581,10 @@
         const art = globalThis.EachVeyaVisuals;
         const practice = first?.action === 'plan-practice' && plan.practice;
         const title = active ? t('resumeSubject',{subject:subjectName(active.subject)})
-          : practice ? t('todaySet',{subject:subjectName(practice.subject),topic:topics[practice.topic][language()]})
+          : practice ? subjectName(practice.subject)+' · '+t('adaptivePractice')
           : first ? first.label : t(status);
         const info = active ? t('progressLabel',{subject:subjectName(active.subject),done:Object.keys(active.answers).length,total:active.questionIds.length})
-          : practice ? t('practiceTime',{n:practice.count, minutes:plan.settings.minutes})
+          : practice ? t('heroText')
           : first ? t(first.reason) : t('chooseMore');
         const action = active ? t('resume') : practice ? t('start') : t('startTask');
         return `<div class="hero-scene">
@@ -617,9 +617,6 @@
           ${plan.deferred.length ? `<ul class="study-skill-list deferred-tasks">${plan.deferred.map(([key, date]) => `<li>
             <span>${deferredLabel(key)} · ${t('planDeferred', { date: formatDate(date) })}</span>
             ${button(t('planRestore'), 'plan-restore', 'ghost', `data-task="${key}"`)}</li>`).join('')}</ul>` : ''}
-          ${plan.placement && plan.slots && !active ? `<div class="study-actions">${button(t('planPlacement', {
-            subject: subjects.find(item => item.id === plan.placement).label[language()]
-          }), 'diagnostic', 'secondary', `data-subject="${plan.placement}"`)}</div>` : ''}
           ${plan.deadlineSoon ? `<p class="field-help">${t('planExamSoon')}</p>` : ''}
           ${plan.unavailableReview.length ? `<p class="field-help">${t('planNeedsVariants', { n: plan.unavailableReview.length })}</p>
             <div class="study-actions">${plan.unavailableReview.slice(0, 3).map(id => linkToCoach(id)).join('')}</div>` : ''}
@@ -716,7 +713,6 @@
           <details class="study-details plan-settings"><summary>${t('planSettings')}</summary>
             <form id="plan-form" class="plan-form">
               ${selectField('plan-goal', t('planGoal'), [['all', t('planAll')], ['balanced', t('planBalanced')], ...subjects.filter(item => item.available).map(item => [item.id, subjectName(item.id)])], settings.goal)}
-              <label class="field"><span>${t('planTopic')}</span><select id="plan-topic">${planTopicOptions(settings.goal, settings.topic)}</select></label>
               <label class="field"><span>${t('planMinutes')}</span><input id="plan-minutes" type="number" min="5" max="90" required value="${settings.minutes}"></label>
               <label class="field"><span>${t('planDeadline')}</span><input id="plan-deadline" type="date" value="${escapeHtml(settings.deadline)}"></label>
               <button class="button" type="submit">${t('planSave')}</button>

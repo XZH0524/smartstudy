@@ -66,7 +66,7 @@
   const renderWords = !accountEnabled && globalThis.EachVeyaWords?.setup(main, storagePrefix + '.words.v1', escapeHtml, Core.localDate);
   const copy = {
     words: ['背单词','Vocabulary'],
-    pickHint: ['选一科，练想学的知识点','Choose a topic to practise'],
+    pickHint: ['选一科，系统自动组题','Choose a subject for a mixed round'],
     seeRecords: ['查看记录','View progress'], manageLocal: ['管理本机数据','Manage local data'],
     subjectRecords: ['各科表现','By subject'], expandHint: ['展开查看知识点','Expand for topic details'],
     reviewDetails: ['查看作答与解析','Review answer and explanation'],
@@ -97,13 +97,17 @@
     adaptiveRule: ['每个知识点看最近 10 道不同题的首次作答。同篇阅读只计一次。至少做过 3 道、正确率低于 80% 时，优先多练。', 'We use first attempts on up to 10 distinct questions per skill, counting each passage once. Skills below 80% after at least 3 attempts get extra practice.'],
     point: ['细分知识点', 'Specific skill'], mixPoints: ['自动搭配', 'Automatic mix'],
     workspace: ['练习概览', 'Practice overview'], heroTitle: ['从哪一科开始？', 'Which subject would you like to try?'],
-    heroText: ['选一科，直接开始练习。系统会根据你的答题表现调整难度，多练容易出错的知识点。', 'Pick a subject and start practising. Difficulty adapts as you answer, with more practice on skills you find tricky.'],
+    heroText: ['选好方向和题量，先测评，再按表现调整难度。', 'Choose a track and length. Difficulty adapts after your initial check.'],
     chooseSubject: ['选择科目', 'Choose a subject'],
     resume: ['继续上次练习', 'Continue practice'], answered: ['累计作答', 'Answers submitted'], accuracy: ['作答正确率', 'Answer accuracy'],
     pending: ['待复习错题', 'Mistakes to revisit'], questionsUnit: ['题', 'questions'], noData: ['暂无数据', 'No data yet'], subjects: ['选择你的科目', 'Choose your subject'],
     available: ['{n} 个科目可练习', '{n} subjects ready to explore'], questionBank: ['{n} 道练习题', '{n} practice questions'], coverage: ['累计作答 {n} 次', '{n} answers submitted'],
     start: ['开始练习', 'Start practice'], lastWeek: ['最近 7 天', 'The last 7 days'], activity: ['每日作答', 'Daily answers'],
-    setupTitle: ['开始练习', 'Start practising'], setupSub: ['选好科目就能开始，也可以指定想练的知识点。难度会自动调整。', 'Start with a subject or focus on a topic. Difficulty adjusts automatically.'],
+    setupTitle:['开始练习','Start practising'],setupSub:['选好方向和题量，系统会自动搭配知识点和题型。','Choose a track and length. We mix the skills and formats.'],
+    autoCheck:['首次先做混合测评，完成后查看各项正确率。测评中不显示答案。','Start with a mixed check. See answers and skill accuracy at the end.'],
+    autoNext:['优先练习薄弱项，穿插已熟悉的内容。','Practise weaker areas more often, with some familiar material mixed in.'],
+    roundSkills:['近期各项正确率','Recent accuracy by skill'],fewAnswers:['样本少','Limited data'],moreNext:['加强练习','Extra practice'],
+    sampleRule:['各项取最近 12 道不同题的首次作答。至少两题才调整比例，使用提示会影响推荐。','First attempts on up to 12 distinct items per skill. We adjust after at least two answers and account for hints.'],
     settings: ['练习设置', 'Practice settings'], subject: ['科目', 'Subject'], topic: ['知识点', 'Topic'],
     allTopics: ['所有知识点', 'All topics'], autoLevel: ['按知识点推荐', 'Recommended by topic'],
     count: ['题目数量', 'Number of questions'],
@@ -121,7 +125,7 @@
     scienceBankOnly: ['本页提供题库组题。', 'This page offers sets from the question bank.'],
     scienceAiScope: ['测试服务用模拟 AI 从现有题库选题。', 'The test service simulates AI selection from the existing bank.'],
     scienceAiOnlineScope: ['AI 按薄弱点从现有题库选题。', 'AI selects existing questions based on the requested weakness.'],
-    chooseScienceTopic: ['选择一个具体知识点后可以组题。', 'Choose a specific topic to build a set.'],
+    chooseScienceTopic: ['暂无适配当前程度的专项题。', 'No targeted set is available at this level.'],
     scienceEvidence: ['科学升阶需要多道独立练习及跨日新题复测。', 'Science levels advance with several independent answers and a fresh check on a later day.'],
     scienceRetained: ['已通过 {level} 跨日复测', 'Passed a later-day check at {level}'],
     scienceUnverified: ['尚未测评掌握等级', 'Mastery level not yet assessed'],
@@ -284,7 +288,7 @@
   const aiFormats = { mixed: 'aiMixed', fill: 'aiFill', calculation: 'aiCalculation', choice: 'aiChoice' };
   let selected = null;
   let selectedQuestion = '';
-  let setup = { subject: 'english', level: 'auto', topic: '', point: '', count: '8', track: 'cefr', format: 'all' };
+  let setup = { subject: 'english', level: 'auto', topic: '', point: '', count: '5', track: 'cefr', format: 'all' };
   let forceSetup = false;
   let mistakeFilter = 'all';
   let resultId = null;
@@ -427,7 +431,11 @@
       const [, focus, entry] = location.hash.split('/');
       main.innerHTML = study.renderCoach(state, questions, focus, coachDialogue, entry === 'step-2' ? 1 : 0);
     }
-    if (page === 'plan') main.innerHTML = study.renderPlan(state, questions, roadmapSubject);
+    if (page === 'plan') {
+      const subject = roadmapSubject || Coach.learningPlan(state,questions).settings.goal;
+      main.innerHTML = study.renderPlan(state,questions,roadmapSubject) +
+        (subject==='math'?renderAiPanel():Science.subjects.includes(subject)?renderSciencePanel():'');
+    }
     if (page === 'report') main.innerHTML = study.renderReport(state, questions, reportDays);
     if (page === 'account') main.innerHTML = renderAccount();
     for (const select of main.querySelectorAll('select[data-value]')) select.value = select.dataset.value;
@@ -683,65 +691,6 @@
     </div>`;
   }
 
-  function renderPlacementPanel(subject, placement) {
-    const math = subject === 'math';
-    const science = Science.subjects.includes(subject);
-    const summary = placement
-      ? (math || science ? t('diagnosticReadyMath') : t('diagnosticReadyEnglish', { level: placement.level }))
-      : science ? t('sciencePlacementInfo', { n: Learning.diagnosticIds(subject).length }) : t(math ? 'mathDiagnosticInfo' : 'englishDiagnosticInfo');
-    return `<section class="placement-panel" aria-labelledby="placement-heading">
-      <div><h3 id="placement-heading">${t('diagnosticMode')}</h3><p>${summary}</p></div>
-      <div class="inline-actions">
-        ${button(placement ? t('retakeDiagnostic') : t('findStart', { n: Learning.diagnosticIds(subject).length }), 'diagnostic', placement ? 'secondary' : '', `data-subject="${subject}"`)}
-
-      </div>
-    </section>`;
-  }
-
-  function renderStarterPair(subject, expanded) {
-    const pair = Lessons.starterPairs[subject];
-    return `<details class="study-details starter-pair" ${expanded ? 'open' : ''}><summary>${t('compareLevels', { first: pair[0].level, second: pair[1].level })}</summary>
-      ${pair.map(q => `<p><strong>${escapeHtml(q.level)} · ${text(q.task)}</strong><br>${text(q.prompt)}</p>`).join('')}
-      <div class="inline-actions">${button(t('tryExamples'), 'starter-pair', 'secondary', `data-subject="${subject}"`)}</div>
-    </details>`;
-  }
-
-  function renderSchoolSets(subject, track = 'cefr') {
-    const sets = schoolPractice.filter(set => set.subject === subject && (set.exam || 'cefr') === track);
-    const general = subject === 'english' && track === 'cefr';
-    if (general) sets.sort((a,b) => a.level.localeCompare(b.level));
-    return `<section class="school-sets" aria-labelledby="school-sets-heading">
-      <h3 id="school-sets-heading">${track === 'cefr' ? t('schoolSets') : t('examSets') + ' · ' + t('questionCount', { n: sets.reduce((total, set) => total + set.ids.length, 0) })}</h3>
-      ${general ? '<p>'+t('cefrSets')+'</p>' : ''}
-      <div class="school-set-grid">${sets.map(set => {
-          const first = byId.get(set.ids[0]);
-          const kind = subject !== 'english' ? 'schoolCalculate' : first.topic === 'vocabulary' ? 'schoolCloze' : first.topic === 'reading' ? 'schoolRead' : 'schoolGrammar';
-          return button(`${general ? set.level + ' · ' : ''}${text(set.title)}<small>${set.exam ? '' : t(kind) + ' · '}${t('questionCount', { n: set.ids.length })}</small>`,
-            'school-set', 'secondary school-set-button', `data-set="${escapeHtml(set.id)}"`);
-        }).join('')}</div>
-    </section>`;
-  }
-
-  function renderIELTS() {
-    const bands = Array.from({ length: 17 }, (_, index) => ((index + 2) / 2).toFixed(1));
-    return `<section class="placement-panel ielts-panel" aria-labelledby="ielts-heading">
-      <div><h3 id="ielts-heading">${t('ieltsTrack')}</h3><p>${t('ieltsStatus')}</p></div>
-      ${selectField('ielts-target', t('ieltsTarget'), [['', t('noTarget')], ...bands.map(band => [band, band])], state.preferences.ieltsTarget)}
-    </section>`;
-  }
-
-  function renderEnglishSuggestions() {
-    const suggestions = Learning.englishRecommendations(state);
-    if (!suggestions.length) return '';
-    return `<section class="suggestion-panel" aria-labelledby="suggestion-heading">
-      <h3 id="suggestion-heading">${t('recommendation')}</h3>
-      <ul class="suggestion-list">${suggestions.map(({ topic, count }) => `<li>
-        <div><strong>${text(topics[topic])}</strong><p>${t('englishWeakness', { n: count })}</p></div>
-        ${button(t('practiceTopic'), 'topic-practice', 'secondary', `data-subject="english" data-topic="${topic}"`)}
-      </li>`).join('')}</ul>
-    </section>`;
-  }
-
   const aiConfig = document.querySelector('meta[name="eachveya-ai-endpoint"]');
   const aiEndpoint = () => aiConfig?.content.trim() || '';
   const aiRunsHere = () => !aiConfig?.dataset.origin || aiConfig.dataset.origin === location.origin;
@@ -749,9 +698,14 @@
   const scienceAiEnabled = () => (!accountEnabled || account?.tier === 'plus') && aiRunsHere() && Boolean(aiEndpoint()) && aiConfig?.dataset.scienceAi === 'enabled';
 
   function scienceRequest() {
-    const { subject, topic, curriculum = '' } = setup;
+    const subject = roadmapSubject || Coach.learningPlan(state,questions).settings.goal;
+    const curriculum = '';
+    const profile = Learning.subjectProfile(state,subject);
+    const rows = Learning.roundProfile(state,subject).rows;
+    const topic = [...topicsBySubject[subject]].filter(id=>Science.candidates({subject,topic:id,level:profile[id].level}).length>=3).sort((a,b)=>
+      Math.max(0,(rows.get(b)?.need??.5)-.5)-Math.max(0,(rows.get(a)?.need??.5)-.5) || profile[b].level.localeCompare(profile[a].level))[0];
     if (Science.topics[topic]?.subject !== subject || curriculum) return null;
-    const level = Learning.subjectProfile(state, subject)[topic].level;
+    const level = profile[topic].level;
     const wrong = Core.getMistakes(state, questions).find(item => !item.question.retired && item.question.topic === topic && item.question.level === level);
     const candidates = new Set(Science.candidates({ subject, topic, level }).map(question => question.id));
     const avoid = [...new Set(state.attempts.map(attempt => attempt.questionId).filter(id => candidates.has(id)))].slice(-8);
@@ -772,7 +726,7 @@
   }
 
   function requestedAiLevel() {
-    if (setup.subject !== 'math' || (setup.topic && setup.topic !== 'algebra')) return '';
+
     return Learning.mathProfile(state).algebra.level;
   }
 
@@ -795,12 +749,6 @@
     return `<section class="placement-panel ai-panel math-ai-panel" aria-labelledby="ai-heading">
       <div><h3 id="ai-heading">${t('aiTitle')}</h3><p>${t(accountEnabled ? 'aiPreview' : 'aiScope')}</p>
         ${account?.aiAllowance ? `<p class="field-help">${t('aiPreviewAllowance', account.aiAllowance)}</p>` : ''}</div>
-      ${level ? `<div class="ai-format-picker field">
-        <label for="ai-format">${t('aiFormat')}</label>
-        <select id="ai-format" data-value="${setup.aiFormat || 'mixed'}" ${aiRequest ? 'disabled' : ''}>
-          ${AI.ROUND_FORMATS.map(format => `<option value="${format}">${t(aiFormats[format])}</option>`).join('')}
-        </select>
-      </div>` : ''}
       <div class="inline-actions">
         ${enabled ? button(t('aiStart', { level }), 'ai-start', '', `data-level="${level}" ${aiRequest ? 'disabled' : ''}`) : ''}
         ${level && !aiRequest ? button(t('aiSample'), 'ai-sample', 'secondary', `data-level="${level}"`) : ''}
@@ -813,95 +761,53 @@
     </section>`;
   }
 
-  function renderAdaptive(pool, stats) {
-    const present = new Set(pool.map(q => q.knowledge.id));
-    const weak = [...stats.values()].filter(row => row.weak && present.has(row.id))
-      .sort((a,b) => a.accuracy - b.accuracy).slice(0,3);
-    return `<aside class="adaptive-note" aria-live="polite">
-      <strong>${t(weak.length ? 'extraPractice' : 'adaptivePractice')}</strong>
-      ${weak.length ? `<ul>${weak.map(row => `<li>${text(row.label)} · ${t('correctFraction', row)} (${Math.round(100 * row.accuracy)}%)</li>`).join('')}</ul>` : ''}
-      <details><summary>${t('whySet')}</summary><p>${t('adaptiveRule')}</p></details>
-    </aside>`;
+  const tracks = {cefr:'cefrTrack',ielts:'ieltsTrack',toefl:'toeflTrack',cambridge:'cambridgeTrack'};
+  const areas = {
+    summary:['摘要填空','Summary completion'], judgment:['信息判断','Identifying information'],
+    headings:['段落标题','Headings'], campus:['校园阅读','Campus reading'], academic:['学术阅读','Academic reading'],
+    completion:['单词补全','Word completion'], collocation:['词汇搭配','Collocations'],
+    openGap:['开放填空','Open cloze'], formation:['词形转换','Word formation']
+  };
+  function breakdown(profile) {
+    const rows = [...profile.rows.values()].sort((a,b)=>b.need-a.need);
+    if (!rows.length) return '';
+    return `<div class="adaptive-note"><strong>${t('roundSkills')}</strong>
+      <ul>${rows.map(row=>`<li>${areas[row.key]?tArea(row.key):text(topics[row.key])} · ${t('correctFraction',row)} · ${Math.round(row.correct*100/row.total)}%${row.total<2?' · '+t('fewAnswers'):row.need>.5?' · '+t('moreNext'):''}</li>`).join('')}</ul>
+      <p>${t('sampleRule')}</p></div>`;
   }
+  function tArea(key) { return areas[key][state.language==='zh'?0:1]; }
 
   function renderSetup() {
-    const { subject, topic, count, track, curriculum = '', format = 'choice' } = setup;
-    const math = subject === 'math';
-    const science = Science.subjects.includes(subject);
-    const english = subject === 'english';
-    const placement = Learning.latestPlacement(state, subject);
-
-    const showIELTS = english && track === 'ielts';
-    const showPractice = !english || track === 'cefr';
-    const stats = Learning.pointStats(state, subject, placement);
-    const choices = showPractice ? Learning.practicePool(state, { ...setup, point: '' }, stats) : [];
-    const points = new Map(choices.map(q => [q.knowledge.id, text(q.knowledge.label)]));
-    const pointOptions = [['', t('mixPoints')], ...points];
-    if (showPractice && (points.size < 2 || !points.has(setup.point))) setup.point = '';
-    const pool = setup.point ? Learning.practicePool(state, setup, stats) : choices;
-    const number = count === 'all' ? pool.length : Math.min(Number(count), pool.length);
-    const unfinished = state.active;
-
-    const subjectOptions = subjects.filter(item => item.available).map(item => [item.id, text(item.label)]);
-    const topicOptions = [['', t('allTopics')], ...topicsBySubject[subject].map(id => [id, science ? `${text(Science.topics[id].domainLabel)} · ${text(topics[id])}` : text(topics[id])])];
-
-    const formatOptions = [['choice', t('aiChoice')], ['fill', t('aiFill')], ['all', t('aiMixed')]];
-    const courseOptions = [['', t('generalScience')], ...curricula.filter(course => Science.curriculumKeys.includes(course.id)).map(course => [course.id, text(course.label)])];
-    const countOptions = ['5', '8', '12', '20', 'all'].map(value =>
-      [value, value === 'all' ? t('allQuestions') : t('questionCount', { n: value })]);
-    return `${heading(t('setupTitle'), t('setupSub'))}
+    const {subject,count,track} = setup;
+    const english = subject==='english';
+    const profile = Learning.roundProfile(state,subject,track);
+    const unfinished=state.active;
+    const subjectOptions=subjects.filter(s=>s.available).map(s=>[s.id,text(s.label)]);
+    return `${heading(t('setupTitle'),t('setupSub'))}
     <div class="practice-layout">
       ${unfinished ? `<div class="resume-banner">
-        <div><strong>${t('unfinished')}</strong><p>${t('progressLabel', {
-          subject: subjects.find(item => item.id === unfinished.subject).label[state.language],
-          done: Object.keys(unfinished.answers).length, total: unfinished.questionIds.length
-        })}</p></div>${button(t('resume'), 'resume')}
-      </div>` : ''}
+        <div><strong>${t('unfinished')}</strong><p>${t('progressLabel',{subject:subjectName(unfinished.subject),done:Object.keys(unfinished.answers).length,total:unfinished.questionIds.length})}</p></div>
+        ${button(t('resume'),'resume')}</div>` : ''}
       <form id="practice-form" class="panel configuration">
+        <div class="field-grid subject-field">${selectField('subject',t('subject'),subjectOptions,subject)}</div>
+        ${english ? `<div class="filters study-tracks">${Object.entries(tracks).map(([id,label])=>
+          `<button type="button" class="filter-button ${id===track?'active':''}" data-action="track" data-track="${id}" aria-pressed="${id===track}">${t(label)}</button>`).join('')}</div>` : ''}
+        <section class="adaptive-note" aria-live="polite">
+          <strong>${t(profile.tested?'adaptivePractice':'diagnosticMode')}</strong>
+          <p id="setup-info">${t(profile.tested?'autoNext':'autoCheck')}</p>
+          ${profile.exam?`<small>${t('examSets')}</small>`:''}
+        </section>
         <div class="start-row">
-          <h2>${Art.subject(subject)}${subjectName(subject)}</h2>
-          ${showPractice ? `<button class="button" type="submit" ${!pool.length ? 'disabled' : ''}>${t('start')}${pool.length?' · '+t('questionCount',{n:number}):''}</button>` : ''}
+          ${selectField('count',t('count'),['5','10','20'].map(v=>[v,t('questionCount',{n:v})]),count)}
+          <button class="button" type="submit">${t(profile.tested?'start':'diagnosticMode')} · ${t('questionCount',{n:count})}</button>
         </div>
-        ${english && renderWords ? `<a class="word-entry" href="#words">${Art.subject("english")} ${t("words")} <span>→</span></a>` : ""}
-        <div class="field-grid subject-field">${selectField('subject', t('subject'), subjectOptions, subject)}</div>
-        ${english ? `<div class="filters study-tracks">${[['cefr', 'cefrTrack'], ['ielts', 'ieltsTrack'], ['toefl', 'toeflTrack'], ['cambridge', 'cambridgeTrack']].map(([id, label]) =>
-          `<button type="button" class="filter-button ${id === track ? 'active' : ''}" data-action="track" data-track="${id}" aria-pressed="${id === track}">${t(label)}</button>`).join('')}</div>` : ''}
-        ${showIELTS ? renderIELTS() : ''}
-        ${!showPractice ? renderSchoolSets(subject, track) : ''}
-        ${showPractice ? `
-          ${english ? renderEnglishSuggestions() : ''}
-          ${science ? selectField('curriculum', t('scienceScope'), courseOptions, curriculum) : ''}
-          <div class="field-grid practice-fields">
-            ${selectField('topic', t('topic'), topicOptions, topic)}
-            ${!science && points.size > 1 ? selectField('point', t('point'), pointOptions, setup.point || '') : ''}
-            ${selectField('format', t('aiFormat'), formatOptions, format)}
-            ${selectField('count', t('count'), countOptions, count)}
-          </div>
-          ${renderAdaptive(pool, stats)}
-          <p class="setup-info" id="setup-info" role="status">${pool.length
-            ? t('setupInfo', { n: pool.length, count: number })
-            : science && curriculum ? t('scopePlanned', { course: curricula.find(course => course.id === curriculum)?.label[state.language] || curriculum }) : t('emptyMatch')}</p>
-          <p class="inline-error" id="practice-error" role="alert" hidden></p>
-          ${english && !showIELTS ? renderSchoolSets(subject) : ''}
-          <details class="practice-extras"><summary>${t('practiceExtras')}</summary>
-          ${renderPlacementPanel(subject, placement)}
-        ${!english && !curriculum ? renderSchoolSets(subject) : ''}
-        ${showPractice && !curriculum && !topic ? renderStarterPair(subject, !placement) : ''}
-        ${showPractice && !curriculum ? `<div class="inline-actions">
-          ${button(t(Lessons.workshops[subject]), 'lesson', 'secondary', `data-subject="${subject}"`)}
-        </div>` : ''}
-          </details>
-          ${math && (!setup.point || setup.point.endsWith('/equations')) ? renderAiPanel() : ''}
-          ${science && !curriculum ? renderSciencePanel() : ''}
-          ${math ? `<details class="curriculum-plan">
-            <summary>${t('curriculumPlan')}</summary><p>${t('curriculumStatus')}</p>
-            <ul>${curricula.map(item => `<li>${text(item.label)}</li>`).join('')}</ul>
-          </details>` : ''}
-        ` : '<p class="inline-error" id="practice-error" role="alert" hidden></p>'}
-
+        <p class="inline-error" id="practice-error" role="alert" hidden></p>
+        ${breakdown(profile)}
+        ${english && renderWords ? `<a class="word-entry" href="#words">${Art.subject("english")} ${t("words")} <span>→</span></a>` : ''}
       </form>
     </div>`;
   }
+
 
   function renderRecords() {
     const rows = Learning.topicProgress(state);
@@ -966,7 +872,7 @@
       ${profile?.equationEvidence && profile.evidence ? `<p class="field-help">${t('equationEvidence', profile.equationEvidence)}</p>`
         : profile?.evidence ? `<p class="field-help">${t(topic === 'reading' ? 'readingEvidence' : 'evidenceProgress', { n: profile.evidence, total: Learning.EVIDENCE_COUNT })}</p>` : ''}
       </details>
-      ${button(t('practiceTopic'), 'topic-practice', 'secondary', `data-subject="${subject}" data-topic="${topic}"`)}
+      ${button(t('adaptivePractice'), 'topic-practice', 'secondary', `data-subject="${subject}" data-topic="${topic}"`)}
     </article>`;
   }
 
@@ -1083,7 +989,7 @@
         ${guidedMiss ? `<details class="study-details"><summary>${t('explanation')}</summary>${solution}</details>` : solution}
       </div>`;
     const exit = pilotStage ? button(t('pilotGoPath'), 'pilot-path', 'ghost', `data-subject="${session.subject}"`) : button(t('exit'), 'home', 'ghost');
-    return `<div class="page-heading"><div><p class="eyebrow">${pilotStage ? text(pilotStage.label) : modeLabel(session.mode, question)}</p><h1>${subjectName(session.subject)}</h1></div>${exit}</div>
+    return `<div class="page-heading"><div><p class="eyebrow">${pilotStage ? text(pilotStage.label) : modeLabel(session.mode, question)}</p><h1>${question.exam ? t(tracks[question.exam]) : subjectName(session.subject)}</h1></div>${exit}</div>
     <div class="practice-layout answer-layout">
       <div class="question-top"><span>${t('progress', { current: session.index + 1, total })}</span>
         <span>${t('progressLabel', { subject: subjects.find(item => item.id === session.subject).label[state.language], done, total })}</span></div>
@@ -1189,10 +1095,12 @@
     const pilotStage = Pilot.sessionStage(session);
     const wrong = attempts.filter(attempt => !attempt.correct && !byId.get(attempt.questionId)?.retired);
     const placement = Learning.placementResult(state, session);
+    const direction = byId.get(session.questionIds[0])?.exam || 'cefr';
+    const overview = !placement && ['practice','diagnostic'].includes(session.mode) ? Learning.roundProfile(state,session.subject,direction) : null;
     const diagnostic = session.mode === 'diagnostic';
     const nextDay = Coach.lessonChecks(state, questions);
     return `<div class="page-heading"><div>
-      <p class="eyebrow">${subjectName(session.subject)}${diagnostic ? '' : ` · ${modeLabel(session.mode, byId.get(session.questionIds[0]))}`}</p>
+      <p class="eyebrow">${direction==='cefr'?subjectName(session.subject):t(tracks[direction])}${diagnostic ? '' : ` · ${modeLabel(session.mode, byId.get(session.questionIds[0]))}`}</p>
       <h1>${pilotStage ? text(pilotStage.label) : t(diagnostic ? 'diagnosticFinished' : 'complete')}</h1>
     </div></div>
     <div class="practice-layout">
@@ -1206,12 +1114,12 @@
           ${placement ? button(t('recommendedSet'), 'recommended-set', '', `data-subject="${session.subject}"`)
             : !Learning.latestPlacement(state, session.subject) && byId.get(session.questionIds[0])?.purpose === 'starter'
               ? button(t('findStart', { n: Learning.diagnosticIds(session.subject).length }), 'diagnostic', '', `data-subject="${session.subject}"`) : ''}
-          ${button(t('newPractice'), 'subject', placement ? 'secondary' : '', `data-subject="${session.subject}"`)}
+          ${button(t('newPractice'), 'subject', placement ? 'secondary' : '', `data-subject="${session.subject}" data-track="${direction}"`)}
           ${wrong.length ? button(t('reviewWrong'), 'review-result', 'secondary', `data-session="${escapeHtml(session.id)}"`) : button(t('records'), 'records', 'secondary')}
           `}
         </div>
       </section>
-      ${renderPlacementResult(placement)}
+      ${overview ? breakdown(overview) : renderPlacementResult(placement)}
       ${study.renderFocusResult(state, questions, session)}
       <section class="result-list"><h2>${t('answerDetails')}</h2>${session.questionIds.map(id => {
         const question = byId.get(id);
@@ -1250,6 +1158,7 @@
     if (previousId && !await confirmAction('replaceTitle', 'replaceText', 'continue')) return;
     commit(current => {
       if (current.active?.id !== previousId) throw new Error('The active practice changed');
+      if (options.automatic) return Core.startSession(current, questions, Learning.automaticRound(current, options));
       if (options.pilotStage) return Pilot.start(current, questions, Pilot.routes[options.subject], options.pilotStage);
       if (options.lessonCheck && !Coach.lessonChecks(current, questions).some(task =>
         task.focus === options.focus && task.ready && task.id === options.ids[0])) throw new Error('The next-day check changed');
@@ -1280,7 +1189,7 @@
   async function beginAi(level) {
     const endpoint = aiEndpoint();
     const science = typeof level === 'object';
-    const format = setup.aiFormat || 'mixed';
+    const format = 'mixed';
     if (!level || !canUseAi() || !endpoint || !aiRunsHere() || aiRequest
       || (science ? !scienceAiEnabled() : level !== selectedAiLevel())) return;
     const previousId = state.active?.id;
@@ -1310,7 +1219,7 @@
         return;
       }
       const { questions: items, questionIds } = await response.json();
-      if (aiRequest !== request || route() !== 'practice') return;
+      if (aiRequest !== request || route() !== 'plan') return;
       if (science) {
         const allowed = new Set(Science.candidates(payload).filter(Science.validate).map(question => question.id));
         if (!Array.isArray(questionIds) || questionIds.length !== 3 || new Set(questionIds).size !== 3 || !questionIds.every(id => allowed.has(id))) {
@@ -1332,7 +1241,7 @@
         aiRequest = null;
         if (aiNotice && !science) aiFailedLevel = level;
         if (started) showActivePractice();
-        else if (route() === 'practice') {
+        else if (route() === 'plan') {
           render();
           if (aiNotice) {
             announce(t(aiNotice));
@@ -1343,10 +1252,10 @@
     }
   }
 
-  function openSetup(subject, topic = '') {
+  function openSetup(subject, track = 'cefr') {
     cancelAiRequest();
     setup = {
-      ...setup, subject, topic, curriculum: '', track: 'cefr',
+      ...setup, subject, topic:'', curriculum:'', track:subject==='english' && Object.hasOwn(tracks,track) ? track : 'cefr',
       level: 'auto', point: ''
     };
     forceSetup = true;
@@ -1423,26 +1332,9 @@
   main.addEventListener('change', event => {
     const { id, value } = event.target;
 
-    if (id === 'plan-goal') {
-      document.getElementById('plan-topic').innerHTML = study.planTopicOptions(value);
-      return;
-    }
-    if (id === 'ai-format' && AI.ROUND_FORMATS.includes(value)) {
-      setup.aiFormat = value;
-      return;
-    }
-    if (!['subject', 'topic', 'point', 'format', 'count', 'ielts-target', 'curriculum'].includes(id)) return;
-    cancelAiRequest();
-    if (id === 'subject') {
-      openSetup(value);
-    } else {
-      if (id === 'ielts-target') commit(current => Core.updatePreferences(current, { ieltsTarget: value }));
-      else {
-        if (['topic', 'format', 'curriculum'].includes(id)) setup.point = '';
-        setup[id] = value;
-      }
-      render();
-    }
+    if (id === 'subject') openSetup(value);
+    else if (id === 'count' && ['5','10','20'].includes(value)) { setup.count=value; render(); }
+    else return;
     document.getElementById(id)?.focus();
   });
   function submitAnswer(response) {
@@ -1530,7 +1422,7 @@
     if (event.target.id === 'plan-form') {
       event.preventDefault();
       const plan = Core.normalizePlan({ enabled: true, goal: document.getElementById('plan-goal').value,
-        topic: document.getElementById('plan-topic').value, minutes: document.getElementById('plan-minutes').value,
+        topic: '', minutes: document.getElementById('plan-minutes').value,
         deadline: document.getElementById('plan-deadline').value });
       commit(current => ({ ...current, plan: Core.normalizePlan({ ...plan, deferred: current.plan?.deferred }) }));
       render();
@@ -1548,7 +1440,7 @@
     const submit = event.target.querySelector('button[type="submit"]');
     if (!submit || submit.disabled) return;
     try {
-      await begin({ ...setup });
+      await begin({ ...setup, automatic:true });
     }
     catch (_) { reportSetupError(t('noMatch')); }
   });
@@ -1605,7 +1497,8 @@
       if (action === 'plan-practice' || action === 'plan-review') {
         const plan = Coach.learningPlan(state, questions);
         const task = action === 'plan-review' ? plan.bankReview : plan.practice;
-        if (task) await begin(task);
+        if (task && action === 'plan-practice') openSetup(task.subject);
+        else if (task) await begin(task);
         else render();
       }
       if (action === 'plan-defer' || action === 'plan-restore') {
@@ -1638,6 +1531,7 @@
         (document.getElementById('coach-reply') || document.getElementById('coach-dialog-title'))?.focus();
       }
       if (action === 'roadmap-subject' && Object.hasOwn(topicsBySubject, target.dataset.subject)) {
+        cancelAiRequest();
         roadmapSubject = target.dataset.subject;
         render();
         main.querySelector(`[data-action="roadmap-subject"][data-subject="${roadmapSubject}"]`)?.focus();
@@ -1686,22 +1580,13 @@
       if (action === 'resume') { cancelAiRequest(); forceSetup = false; go('practice'); }
       if (action === 'setup') { forceSetup = true; go('practice'); }
 
-      if (action === 'school-set') {
-        const set = schoolPractice.find(item => item.id === target.dataset.set);
-        if (set) await begin({ subject: set.subject, ids: set.ids, count: set.ids.length });
-      }
-      if (action === 'starter-pair') {
-        const subject = target.dataset.subject;
-        const ids = Lessons.starterPairs[subject].map(question => question.id);
-        await begin({ subject, ids, count: ids.length });
-      }
       if (action === 'recommended-set') {
         await begin({ subject: target.dataset.subject, level: 'auto', format: 'all', count: 5 });
       }
-      if (action === 'subject' || action === 'topic-practice') openSetup(target.dataset.subject, target.dataset.topic);
+      if (action === 'subject' || action === 'topic-practice') openSetup(target.dataset.subject, target.dataset.track);
       if (action === 'ai-start') await beginAi(target.dataset.level);
       if (action === 'ai-sample' && AI.LEVELS.includes(target.dataset.level)) {
-        try { await begin({ sample: true, level: target.dataset.level, format: setup.aiFormat || 'mixed' }); }
+        try { await begin({ sample: true, level: target.dataset.level, format: 'mixed' }); }
         catch (_) { reportSetupError(t('aiSampleFailed')); }
       }
       if (action === 'science-ai') await beginAi(scienceRequest());
@@ -1764,7 +1649,7 @@
         selected = null;
         resultId = null;
         backupStatus = null;
-        setup = { subject: 'english', level: 'auto', topic: '', count: '8', track: 'cefr', format: 'all' };
+        setup = { subject: 'english', level: 'auto', topic: '', count: '5', track: 'cefr', format: 'all' };
         render();
       }
     } catch (_) { render(); reportSetupError(t('error')); }
@@ -1782,8 +1667,8 @@
   });
   window.addEventListener('hashchange', () => {
     coachDialogue = null;
+    cancelAiRequest();
     if (route() !== 'practice') {
-      cancelAiRequest();
       forceSetup = false;
     }
     render();
@@ -1818,7 +1703,7 @@
   }
   if (testing) {
     const script = document.createElement('script');
-    script.src = 'tests.js?v=2.42';
+    script.src = 'tests.js?v=2.43';
     document.body.appendChild(script);
   }
 })();

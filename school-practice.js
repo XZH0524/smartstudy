@@ -785,5 +785,41 @@
     return item;
   }
 
+  // Independent vocabulary items for mixed Cambridge English rounds.
+  const collocations = [
+    ['Could you ___ an eye on my bag while I buy the tickets?', 'keep|hold|watch|see',0,'keep an eye on','照看'],
+    ['It took several talks to ___ an agreement on the price.', 'arrive|reach|touch|get',1,'reach an agreement','达成协议'],
+    ['The guide drew our ___ to a tiny detail in the painting.', 'notice|view|attention|thought',2,'draw attention to','使人注意'],
+    ['The lecture was cancelled at very short ___.', 'warning|time|news|notice',3,'at short notice','临时通知'],
+    ['I tried to phone the office, but I could not get ___.', 'over|through|along|across',1,'get through','接通电话'],
+    ['Please ___ in mind that the last bus leaves at six.', 'hold|stay|take|bear',3,'bear in mind','记住'],
+    ['The committee will ___ out a survey before changing the rules.', 'carry|bring|move|set',0,'carry out a survey','开展调查'],
+    ['The curtains were made by ___ rather than by machine.', 'arm|finger|hand|palm',2,'by hand','手工制作'],
+    ['The two reports have very little in ___.', 'similar|general|common|equal',2,'have little in common','几乎没有共同点'],
+    ['We had to ___ off the match because of heavy rain.', 'call|take|bring|leave',0,'call off','取消'],
+    ['To my ___, the missing file was still on the old laptop.', 'relieve|relieved|relieving|relief',3,'to my relief','令我松了一口气'],
+    ['There has been a sharp ___ in demand since January.', 'raise|rise|grow|lift',1,'a rise in demand','需求增长'],
+    ['The teacher encouraged us to ___ advantage of the library.', 'make|do|get|take',3,'take advantage of','充分利用'],
+    ['The team made steady ___ despite a number of setbacks.', 'process|progress|procedure|project',1,'make steady progress','稳步进展'],
+    ['We came ___ an old diary while clearing the attic.', 'along|through|across|around',2,'come across','偶然发现'],
+    ['The result depends ___ how accurately you measure the distance.', 'on|in|at|for',0,'depend on','取决于'],
+    ['The plan was rejected on the ___ that it was too expensive.', 'purpose|grounds|reasons|causes',1,'on the grounds that','理由是'],
+    ['The school places great ___ on learning independently.', 'priority|concern|emphasis|emphasise',2,'place emphasis on','重视'],
+    ['There is no ___ in waiting if the shop is closed all day.', 'point|reason|cause|aim',0,'no point in doing','做某事没有意义'],
+    ['The delay was completely ___ our control.', 'above|over|past|beyond',3,'beyond our control','超出控制范围'],
+    ['Mia turned ___ the offer because the hours were unsuitable.', 'off|out|down|over',2,'turn down an offer','拒绝提议'],
+    ['We need to ___ a distinction between cost and value.', 'draw|pull|hold|write',0,'draw a distinction','加以区分'],
+    ['The new evidence casts ___ on the original account.', 'doubtful|doubt|doubting|doubted',1,'cast doubt on','使人怀疑'],
+    ['The keys were hidden in plain ___ on the kitchen table.', 'look|watch|scene|sight',3,'in plain sight','就在眼前']
+  ];
+  for (let group=0;group<3;group++) {
+    const batch=collocations.slice(group*8,group*8+8);
+    passage('cambridge-usage-'+(group+1),'B2','语境搭配 '+(group+1),'English in Use '+(group+1),
+      'Choose the word that best completes each sentence.',
+      batch.map(([p,choices,key,phrase,meaning])=>pick(p,choices,key,phrase+' 表示“'+meaning+'”。',phrase+' — '+p.replace('___',choices.split('|')[key]))),
+      'cambridge','vocabulary');
+  }
+
+
   globalThis.EachVeyaSchoolPractice = sets;
 })();

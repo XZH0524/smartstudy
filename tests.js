@@ -34,7 +34,7 @@
   };
   async function test(name, callback) {
     try { await callback(); results.push({ name, passed: true }); }
-    catch (error) { results.push({ name, passed: false, error: error.message }); }
+    catch (error) { results.push({ name, passed: false, error: error.message + ' ' + String(error.stack).slice(0,260) }); }
   }
 
   const knownTime = new Date(2026, 3, 2, 9).toISOString();
@@ -1209,6 +1209,18 @@
     await go('home', '.subject-grid');
   }
 
+  async function fixtureRound(ids, mode='practice') {
+    const initial = start({subject:byId.get(ids[0]).subject,ids,count:ids.length,mode},read());
+    Core.saveState(localStorage,key,initial);
+    replayStorage(key);
+    await go('home','.hero');
+    click('.hero [data-action="resume"]');
+    await waitElement('#question-title');
+  }
+  async function toolsFor(subject) {
+    await go('plan','.roadmap');
+    click('[data-action="roadmap-subject"][data-subject="'+subject+'"]');
+  }
   async function openSubject(subject) {
     await go('home', '.subject-grid');
     click(`.subject-card [data-subject="${subject}"]`);
@@ -1259,9 +1271,9 @@
     click('.subject-card.math button');
     await waitElement('#practice-form');
     equal(element('#subject').value,'math');
-    assert(!element('.practice-extras').open);
-    element('.practice-extras').open=true;
-    assert(element('.practice-extras [data-action="diagnostic"]'));
+    assert(!document.querySelector('#topic,#format,#point,#curriculum,.school-set-button'));
+    equal([...element('#count').options].map(o=>o.value),['5','10','20']);
+    assert(element('.adaptive-note').textContent.includes('起点测试'));
     fitsViewport();
     await resetUi();
   });
@@ -1535,9 +1547,8 @@
     }
     await resetUi();
     await openSubject('english');
-    change('format', 'fill');
-    assert(!document.querySelector('#difficulty'));
-    submitForm();
+    assert(!document.querySelector('#difficulty,#format'));
+    await fixtureRound(Learning.practiceIds(read(),{subject:'english',format:'fill',level:'A1'}).slice(0,2));
     await waitElement('#numeric-0');
     const item = current();
     equal(item.format, 'fill');
@@ -1565,10 +1576,7 @@
     equal(Core.evaluateAnswer(english, ['ACKNOWLEDGEMENT']).correct, true);
     await resetUi();
     await openSubject('math');
-    change('topic', 'statistics');
-    seedAdaptive('math','statistics','L5');
-    change('format', 'fill');
-    submitForm();
+    await fixtureRound(['fill-math-different-colours-1']);
     await waitElement('#numeric-0');
     equal(element('#numeric-0').getAttribute('inputmode'), 'decimal');
     const [numerator, denominator] = current().fields[0].expected.split('/').map(Number);
@@ -1579,7 +1587,7 @@
     fitsViewport();
     await resetUi();
     await openSubject('english');
-    change('format', 'choice');
+    assert(!document.querySelector('#format'));
     await resetUi();
   });
 
@@ -1636,11 +1644,11 @@
       await openSubject(id);
       const pair = globalThis.EachVeyaLessons.starterPairs[id];
       equal(pair.map(q => q.options[q.answer].en), keys[id]);
-      assert(element('.starter-pair').open && pair.every(q => element('.starter-pair').textContent.includes(q.prompt.zh)));
-      change('language', 'en');
-      assert(pair.every(q => element('.starter-pair').textContent.includes(q.prompt.en)));
-      equal(read().attempts.length, 0);
-      click('[data-action="starter-pair"]');
+      assert(!document.querySelector('.starter-pair'));
+      assert(pair.every(q=>q.prompt.zh && q.prompt.en));
+      change('language','en');
+      equal(read().attempts.length,0);
+      await fixtureRound(pair.map(q=>q.id));
       await waitElement('#question-title');
       equal(read().active.questionIds, pair.map(q => q.id));
       await finishQuestions(q => q.id === pair[0].id);
@@ -1685,7 +1693,7 @@
       fitsViewport();
     }
     await openSubject('english');
-    change('format','all');
+    assert(!document.querySelector('#format'));
     submitForm();
     await waitElement('.question-card');
     assert(read().active.questionIds.every(id => byId.get(id).level === 'A1'));
@@ -1712,7 +1720,7 @@
     Core.saveState(localStorage,key,low);
     replayStorage(key);
     await openSubject('math');
-    assert(element('.adaptive-note').textContent.includes('33%'));
+    assert(element('#practice-form').textContent.includes('33%'));
     await resetUi();
   });
 
@@ -1737,12 +1745,10 @@
     }
     await resetUi();
     await openSubject('math');
-    change('format','all');
-    change('point','math/arithmetic/count');
     change('language','en');
-    equal(element('#point').value,'math/arithmetic/count');
+    assert(!document.querySelector('#point'));
     change('language','zh');
-    submitForm();
+    await fixtureRound(units[0].basic);
     await waitElement('.question-card');
     equal([...read().active.questionIds].sort(),[...units[0].basic].sort());
     assert(element('.question-tags').textContent.includes('数的顺序和组成'));
@@ -1810,9 +1816,10 @@
 
   await test('初高中典型题连续使用同一阅读材料，语篇填空和分步计算支持评分与恢复', async () => {
     const sets = globalThis.EachVeyaSchoolPractice;
-    equal(sets.length, 65);
-    equal(sets.flatMap(set => set.ids).length, 396);
+    equal(sets.length, 68);
+    equal(sets.flatMap(set => set.ids).length, 420);
     const expected = {
+      'cambridge-usage-1':[0,1,2,3,1,3,0,2],'cambridge-usage-2':[2,0,3,1,3,1,2,0],'cambridge-usage-3':[1,2,0,3,2,0,1,3],
       'bus-note':[1,2,0,3],swap:[2,0,3,1],trail:[1,2,0,3],'seed-bank':[2,1,0,3],archive:[1,3,2,0],translation:[2,0,3,1],
       'ielts-roofs':[['tiles'],['sensors'],['noon'],['fog']], 'ielts-ferry':[1,3,0,2],
       'toefl-email':[3,0,2,1],'toefl-sand':[0,2,1,3],
@@ -1881,10 +1888,8 @@
 
     await resetUi();
     await openSubject('english');
-    assert(element('.school-sets').textContent.includes('典型题组'));
-    assert(!element('[data-set="radio"]').closest('details'));
-    assert(element('[data-set="radio"]').textContent.includes('完形填空'));
-    click('[data-set="repair"]');
+    assert(!document.querySelector('.school-sets,[data-set]'));
+    await fixtureRound(sets.find(set=>set.id==='repair').ids);
     await waitElement('.school-material[open]');
     const firstMaterial = element('.school-material').textContent;
     await answerUi(false);
@@ -1903,12 +1908,12 @@
     equal(report.topics.reading.passages, 1);
 
     await openSubject('english');
-    click('[data-set="journals"]');
+    await fixtureRound(globalThis.EachVeyaSchoolPractice.find(set=>set.id==='journals').ids);
     await waitElement('#numeric-0');
     await finishQuestions(() => true);
     equal(read().sessions.at(-1).correct, 4);
     await openSubject('math');
-    click('[data-set="ticket-sales"]');
+    await fixtureRound(globalThis.EachVeyaSchoolPractice.find(set=>set.id==='ticket-sales').ids);
     await waitElement('#numeric-0');
     await answerUi(true);
     click('[data-action="next"]');
@@ -1959,10 +1964,8 @@
 
     await resetUi();
     await openSubject('math');
-    change('topic', 'algebra');
-    assert(!document.querySelector('#difficulty'));
-    change('format', 'all');
-    submitForm();
+    assert(!document.querySelector('#difficulty,#topic'));
+    await fixtureRound(Learning.practiceIds(read(),{subject:'math',level:'L2',topic:'algebra',format:'all'}).slice(0,5));
     await waitElement('#question-title');
     assert(current().reviewedSchool && element('.question-tags').textContent.includes('已复核典型题'));
     assert(document.querySelector('.school-material[open]'));
@@ -1974,10 +1977,8 @@
     const left = headingLeft();
     await openSubject('math');
     equal(headingLeft(), left);
-    equal(element('#placement-heading').textContent, 'Placement check');
-    assert(!document.querySelector('[data-action="skip-placement"]'));
-    assert(!document.querySelector('#difficulty'));
-    click('[data-action="diagnostic"]');
+    assert(!document.querySelector('#difficulty,[data-action="skip-placement"]'));
+    await fixtureRound(Learning.diagnosticIds('math'),'diagnostic');
     await waitElement('#question-title');
     equal(headingLeft(), left);
     equal(element('.page-heading .eyebrow').textContent, 'Placement check');
@@ -2013,16 +2014,14 @@
     fitsViewport();
   });
 
-  await test('数学可选领域，按表现调至 L5，方向键选择、提示与评分联动', async () => {
+  await test('数学历史领域练习续做，按表现调至 L5，方向键选择、提示与评分联动', async () => {
     click('.topic-record[data-topic="functions"] [data-action="topic-practice"]');
     await waitElement('#practice-form');
-    equal(element('#topic').value, 'functions');
+    assert(!document.querySelector('#topic,#format'));
     seedAdaptive('math','functions','L5');
-    change('topic','functions');
-    change('format', 'choice');
-    change('count', '5');
-    assert(element('#setup-info').textContent.includes('13 questions'));
-    submitForm();
+    const functions = Learning.practiceIds(read(),{subject:'math',topic:'functions',level:'auto',format:'choice'});
+    equal(functions.length,13);
+    await fixtureRound(functions.slice(0,5));
     await waitElement('#question-title');
     equal(read().active.questionIds.length, 5);
     assert(read().active.questionIds.every(id => byId.get(id).level === 'L5' && byId.get(id).topic === 'functions'));
@@ -2072,8 +2071,8 @@
       await resetUi();
       await openSubject('english');
       click('[data-track="'+track+'"]');
-      equal(document.querySelectorAll('.school-set-button').length,14);
-      click('[data-set="'+id+'"]');
+      assert(!document.querySelector('.school-set-button,#format,#topic,#point,#ielts-target'));
+      await fixtureRound(globalThis.EachVeyaSchoolPractice.find(set=>set.id===id).ids);
       await waitElement('#question-title');
       equal(current().exam,track);
       const total = globalThis.EachVeyaSchoolPractice.find(set=>set.id===id).ids.length;
@@ -2090,36 +2089,63 @@
     await resetUi();
   });
 
-  await test('英语主题/等级与雅思目标相互独立，切换中英文可继续', async () => {
-    await openSubject('english');
-    change('language', 'zh');
-    change('topic', 'reading');
-    assert(!document.querySelector('#difficulty'));
-    assert(element('#setup-info').textContent.includes('23 道'));
-    click('[data-track="ielts"]');
-    change('ielts-target', '7.0');
-    equal(read().preferences.ieltsTarget, '7.0');
-    equal(read().preferences.englishLevel, null);
-    assert(!document.querySelector('#difficulty'));
-    assert(element('.ielts-panel').textContent.includes('练习结果不换算雅思分数'));
-    change('language', 'en');
-    assert(element('.ielts-panel').textContent.includes('do not predict an IELTS band'));
-    click('[data-track="cefr"]');
-    assert(!document.querySelector('#difficulty'));
-    equal(element('#topic').value, 'reading');
-    fitsViewport();
+  await test('五科和三种考试均只选整数题量，首轮混合测评', async()=>{
+    for(const {id:subject} of subjects) {
+      for(const track of subject==='english'?['cefr','ielts','toefl','cambridge']:['cefr']) {
+        for (const count of [5,10,20]) {
+          const o=Learning.automaticRound(Core.createState(),{subject,track,count},()=>.3);
+          equal(o.mode,'diagnostic'); equal(new Set(o.ids).size,count);
+          assert(o.ids.every(id=>(byId.get(id).exam||'cefr')===track && byId.get(id).subject===subject));
+          const fills=o.ids.filter(id=>byId.get(id).fields).length;
+          equal(fills,Math.round(count*.5));
+        }
+      }
+    }
   });
 
-  await test('英语起点测试完成后显示 B2 起点，错题列表提供技能推荐', async () => {
-    equal(element('#placement-heading').textContent, 'Placement check');
-    click('[data-action="diagnostic"]');
+  await test('三类考试独立测评，按薄弱项增减，续做和备份保持方向', async()=>{
+    await resetUi();
+    for(const track of ['ielts','toefl','cambridge']){
+      await openSubject('english');
+      click('[data-track="'+track+'"]');
+      assert(!document.querySelector('#format,#topic,#point,#ielts-target,[data-set]'));
+      change('count','5'); change('language','en');
+      assert(element('#setup-info').textContent.includes('mixed check'));
+      submitForm(); await waitElement('#question-title');
+      const first=read().active;
+      equal(first.mode,'diagnostic');
+      equal(first.questionIds.filter(id=>byId.get(id).fields).length,3);
+      assert(first.questionIds.every(id=>byId.get(id).exam===track));
+      await answerUi(true); replayStorage(key);
+      assert(!element('.feedback').querySelector('.answer-line'));
+      equal(read().active.questionIds,first.questionIds);
+      await finishQuestions(q=>!q.fields);
+      assert(element('.adaptive-note').textContent.includes('%'));
+      const restored=Backup.parse(Backup.serialize(read()),questions);
+      assert(Learning.roundProfile(restored,'english',track).tested);
+      assert(!Learning.roundProfile(restored,'english','cefr').tested);
+      const next=Learning.automaticRound(restored,{subject:'english',track,count:10},()=>.2);
+      equal(next.mode,'practice');
+      assert(next.ids.every(id=>!first.questionIds.includes(id)));
+      assert(next.ids.filter(id=>byId.get(id).fields).length>=6);
+      click('.result-buttons [data-action="subject"]');
+      await waitElement('#practice-form');
+      equal(element('[data-track="'+track+'"]').getAttribute('aria-pressed'),'true');
+      change('count','10');submitForm();await waitElement('#question-title');
+      equal(read().active.mode,'practice');equal(read().active.questionIds.length,10);
+      await finishQuestions(q=>Boolean(q.fields));
+    }
+    await resetUi();change('language','en');
+    await openSubject('english');
+    await fixtureRound(Learning.diagnosticIds('english'),'diagnostic');
+
     await waitElement('#question-title');
     equal(read().active.questionIds.length, 12);
     await finishQuestions(item => item.id !== 'en-dx-a1-v');
     assert(element('.placement-result').textContent.includes('B2'));
     click('.result-buttons [data-action="subject"]');
     await waitElement('#practice-form');
-    assert(element('.suggestion-list').textContent.includes('Vocabulary'));
+    assert(element('#practice-form').textContent.includes('Vocabulary'));
     assert(!document.querySelector('#difficulty'));
     fitsViewport();
   });
@@ -2182,11 +2208,11 @@
     Core.saveState(localStorage,key,Core.updatePreferences(Core.createState(),{mathPlacementDeferred:true}));
     replayStorage(key);
     await openSubject('math');
-    equal(element('#placement-heading').textContent, '起点测试');
+    assert(element('.adaptive-note').textContent.includes('起点测试'));
     equal(read().preferences.mathPlacementDeferred, true);
     replayStorage(key);
     assert(!document.querySelector('[data-action="skip-placement"]'));
-    assert(element('[data-action="diagnostic"]'));
+    assert(!document.querySelector('[data-action="diagnostic"]'));
   });
 
   await test('显式清除新版记录前需要确认，并可继续使用空白状态', async () => {
@@ -2230,7 +2256,7 @@
       await waitElement('#question-title');
       click('[data-choice="0"]');
       click('[data-action="grade"]');
-      assert(element('.feedback').textContent.includes('答案解析'));
+      assert(element('.feedback').textContent.includes('起点测试') && !document.querySelector('.answer-line'));
       fitsViewport();
     } finally {
       if (descriptor) Object.defineProperty(window, 'localStorage', descriptor);
@@ -2456,8 +2482,8 @@
       ['chemistry', 'mass-density', 0, '两个读数的差'], ['biology', 'population-density', 1, '总株数除以实际调查面积']
     ]) {
       await resetUi();
-      await openSubject(subject);
-      click(`#practice-form [data-action="lesson"][data-subject="${subject}"]`);
+      await toolsFor(subject);
+      click(`[data-action="lesson"][data-subject="${subject}"]`);
       await waitElement('#numeric-answer-form');
       const q = current();
       assert([...document.querySelectorAll('[data-numeric-input]')].every(input => input.getAttribute('inputmode') === 'decimal'));
@@ -2951,15 +2977,18 @@
     await go('plan', '#plan-form');
     element('.plan-settings').open = true;
     change('plan-goal', 'english');
-    change('plan-topic', 'grammar');
+    assert(!document.querySelector('#plan-topic'));
     element('#plan-minutes').value = '8';
     click('#plan-form button[type="submit"]');
     await waitElement('.today-plan');
     equal(read().plan.minutes, 8);
     assert(element('.plan-preview').textContent.includes('未来 30 天'));
     click('[data-action="plan-practice"]');
+    await waitElement('#practice-form');equal(element('#subject').value,'english');
+    change('count','5');submitForm();
     await waitElement('#question-title');
-    equal(current().topic, 'grammar');
+    equal(read().active.mode,'diagnostic');
+    assert(new Set(read().active.questionIds.map(id=>byId.get(id).topic)).size>1);
     await finishQuestions(() => true);
     await go('report', '.report-charts');
     assert(element('.report-totals').textContent.includes('100%'));
@@ -3074,12 +3103,12 @@
   await test('练习可查看自动调节说明，英语阅读提交后显示对应原文', async () => {
     await resetUi();
     await openSubject('physics');
-    assert(element('.adaptive-note').textContent.includes('自动选题'));
+    assert(element('.adaptive-note').textContent.includes('混合测评'));
     assert(!document.querySelector('#difficulty'));
     fitsViewport();
     await openSubject('english');
     change('language', 'en');
-    assert(element('.adaptive-note').textContent.includes('Adaptive practice'));
+    assert(element('.adaptive-note').textContent.includes('mixed check'));
     const question = byId.get('b400-english-r-opening-hours-4@2');
     const retired = byId.get(question.originalId);
     assert(retired.retired && !question.retired);
@@ -3103,11 +3132,18 @@
     equal(element('.hero .daily-dots').getAttribute('aria-valuenow'), '0');
     assert(element('#sound-toggle').getAttribute('aria-label').includes('音效'));
     click('.hero [data-action="plan-practice"]');
+    await waitElement('#practice-form');
+    change('count','5');submitForm();
     await waitElement('#question-title');
+    await finishQuestions(()=>true);
+    await go('home','.hero');
+    equal(element('.hero .daily-dots').getAttribute('aria-valuenow'),'5');
+    await openSubject(read().sessions.at(-1).subject);
+    submitForm();await waitElement('#question-title');
     await answerUi(true);
     click('[data-action="home"]');
     await waitElement('.hero .daily-dots .filled');
-    equal(element('.hero .daily-dots').getAttribute('aria-valuenow'), '1');
+    equal(element('.hero .daily-dots').getAttribute('aria-valuenow'), '5');
     await go('plan', '.roadmap');
     equal(document.querySelectorAll('[data-action="roadmap-subject"]').length, 5);
     click('[data-action="roadmap-subject"][data-subject="biology"]');
@@ -3117,7 +3153,7 @@
     fitsViewport();
     click('.roadmap [data-topic="natural-selection"]');
     await waitElement('#practice-form');
-    equal(element('#topic').value, 'natural-selection');
+    equal(element('#subject').value,'biology'); assert(!document.querySelector('#topic'));
     await resetUi();
   });
 
@@ -3145,8 +3181,8 @@
     const original = config.dataset.origin;
     config.dataset.origin = 'https://unavailable.example';
     try {
-      await openSubject('math');
-      change('topic', 'algebra');
+      await toolsFor('math');
+      assert(!document.querySelector('#topic'));
       seedAdaptive('math','algebra','L3');
       click('[data-action="ai-fallback"]');
       await waitElement('#question-title');
@@ -3159,19 +3195,21 @@
     }
   });
 
-  await test('免费试做支持选题型，单独检查每个步骤，输入格式错误可更正后提交', async () => {
+  await test('免费试做自动混合题型，单独检查每个步骤，输入格式错误可更正后提交', async () => {
     await resetUi();
     const previousFetch = globalThis.fetch;
     globalThis.fetch = () => { throw new Error('Sample practice made a network request'); };
     try {
-      await openSubject('math');
-      change('topic', 'algebra');
+      await toolsFor('math');
+      assert(!document.querySelector('#topic'));
       seedAdaptive('math','algebra','L3');
       const beforeInvalid = read().attempts.length;
-      change('ai-format', 'calculation');
+      assert(!document.querySelector('#ai-format'));
       click('[data-action="ai-sample"]');
       await waitElement('#numeric-answer-form');
       equal(read().active.mode, 'algebra-sample');
+      await answerUi(true); click('[data-action="next"]');
+      await waitElement('#numeric-1');
       assert(element('.question-tags').textContent.includes('计算题'));
       equal(document.querySelectorAll('[data-choice]').length, 0);
       equal(document.querySelectorAll('[data-numeric-input]').length, 2);
@@ -3179,7 +3217,7 @@
       element('#numeric-0').value = '1/0';
       click('button[form="numeric-answer-form"]');
       assert(!element('#numeric-error').hidden);
-      equal(read().attempts.length, beforeInvalid);
+      equal(read().attempts.length, beforeInvalid+1);
       element('#numeric-0').value = String(first.fields[0].expected);
       element('#numeric-1').value = String(first.fields[1].expected + 1);
       element('#numeric-0').dispatchEvent(new Event('input', { bubbles: true }));
@@ -3222,16 +3260,12 @@
 
   await test('新科学科目共享测评、五级选题、课程待审核状态和知识地图', async () => {
     await resetUi();
-    await openSubject('chemistry');
-    assert(element('.placement-panel').textContent.includes('共 6 道'));
-    change('topic', 'amount-concentration');
+    await toolsFor('chemistry');
+    equal(Learning.diagnosticIds('chemistry').length,6);
     seedAdaptive('chemistry','amount-concentration','L5');
     assert(element('[data-action="science-bank"]').textContent.includes('L5'));
-    change('curriculum', 'ib');
-    assert(element('#setup-info').textContent.includes('待审核'));
-    assert(element('#practice-form button[type="submit"]').disabled);
-    assert(!document.querySelector('[data-action="science-bank"]'));
-    change('curriculum', '');
+    assert(!document.querySelector('#curriculum'));
+    equal(Learning.practicePool(read(),{subject:'chemistry',curriculum:'ib'}).length,0);
     click('[data-action="science-bank"]');
     await waitElement('#question-title');
     equal(read().active.questionIds.length, 3);
@@ -3264,8 +3298,8 @@
         const ids = calls === 1 ? [expected[0], expected[0], 'ma-a01'] : expected;
         return { ok: true, json: async () => ({ questionIds: ids }) };
       };
-      await openSubject('biology');
-      change('topic', 'population-density');
+      await toolsFor('biology');
+      assert(!document.querySelector('#topic'));
       seedAdaptive('biology','population-density','L4');
       click('[data-action="science-ai"]');
       await waitElement('.ai-notice');
@@ -3293,8 +3327,8 @@
     const state = placement('math', item => item.topic === 'algebra');
     Core.saveState(localStorage, key, state);
     replayStorage(key);
-    await openSubject('math');
-    change('topic', 'algebra');
+    await toolsFor('math');
+    assert(!document.querySelector('#topic'));
     assert(!document.querySelector('#difficulty'));
     assert(!document.querySelector('[data-action="ai-start"], [data-action="ai-sample"]'));
     assert(element('.math-ai-panel .ai-notice').textContent.includes('L4'));
@@ -3307,7 +3341,7 @@
     await resetUi();
   });
 
-  await test('AI 出题从数学设置开始，额度提示、验算保存和错题重做完整可用', async () => {
+  await test('AI 出题从学习中心开始，额度提示、验算保存和错题重做完整可用', async () => {
     const config = element('meta[name="eachveya-ai-endpoint"]');
     const previousEndpoint = config.content;
     const previousOrigin = config.dataset.origin;
@@ -3323,15 +3357,15 @@
         return calls === 1 ? { ok: false, status: 429 } : { ok: true, json: async () => ({ questions: aiFixture }) };
       };
       await resetUi();
-      await openSubject('math');
+      await toolsFor('math');
       assert(element('[data-online-practice]'));
       assert(!document.querySelector('[data-action="ai-start"]'));
       config.dataset.origin = location.origin;
-      change('topic', 'geometry');
+      await toolsFor('english');
       assert(!document.querySelector('[data-action="ai-start"]'));
-      change('topic', 'algebra');
+      assert(!document.querySelector('#topic'));
       assert(!document.querySelector('#difficulty'));
-      change('ai-format', 'mixed');
+      await toolsFor('math'); assert(!document.querySelector('#ai-format'));
       click('[data-action="ai-start"]');
       assert(element('[data-action="ai-start"]').disabled);
       await waitFor(() => element('.ai-notice').textContent.includes('额度已用完'), 'Missing quota notice');
@@ -3379,8 +3413,8 @@
         rejectRequest = reject;
         signal.addEventListener('abort', () => reject(new Error('Request timeout')), { once: true });
       });
-      await openSubject('math');
-      change('topic', 'algebra');
+      await toolsFor('math');
+      assert(!document.querySelector('#topic'));
       assert(!document.querySelector('#difficulty'));
       click('[data-action="ai-start"]');
       const busyButton = element('[data-action="ai-start"]');

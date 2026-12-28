@@ -19,7 +19,7 @@
       const question = index.get(attempt.questionId);
       if (question?.subject !== subject || typeof attempt.hinted !== 'boolean' || question.diagnosticOnly || question.retired) return [];
       // Repeated review, sample sets and placement do not establish a fresh practice result.
-      const practice = (attempt.mode === 'practice' && (!question.focusOnly || question.knowledge.foundation))
+      const practice = (['practice','diagnostic'].includes(attempt.mode) && (!question.focusOnly || question.knowledge.foundation))
         || (attempt.mode === 'ai' && question.ai === true)
         || (attempt.mode === 'science-ai' && question.role === 'practice');
       return [{ attempt, question, practice }];
@@ -65,7 +65,7 @@
   }
 
   function latestPlacement(state, subject) {
-    const session = state.sessions.filter(item => item.subject === subject && item.mode === 'diagnostic').at(-1);
+    const session = state.sessions.filter(item => item.subject === subject && item.mode === 'diagnostic' && item.questionIds.every(id=>byId.get(id)?.diagnosticOnly)).at(-1);
     return placementResult(state, session);
   }
 
@@ -186,7 +186,7 @@
     const cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13);
     const counts = new Map();
     for (const { question, attempt } of Core.getMistakes(state, questions)) {
-      if (question.subject === 'english' && !question.retired && Date.parse(attempt.at) >= cutoff && Date.parse(attempt.at) <= now.getTime()) {
+      if (question.subject === 'english' && !question.exam && !question.retired && Date.parse(attempt.at) >= cutoff && Date.parse(attempt.at) <= now.getTime()) {
         counts.set(question.topic, (counts.get(question.topic) || 0) + 1);
       }
     }
@@ -394,7 +394,95 @@
     return rows;
   }
 
+  // Practice and assessment share the same immutable question IDs.
+  function area(q) {
+    if (q.exam === 'ielts') return q.fields ? 'summary' : q.judgment ? 'judgment' : 'headings';
+    if (q.exam === 'toefl') return q.fields ? 'completion' :
+      ['toefl-email','toefl-studio','toefl-fieldtrip','toefl-cafe'].includes(q.schoolSet) ? 'campus' : 'academic';
+    if (q.exam === 'cambridge') return !q.fields ? 'collocation' : q.topic === 'grammar' && q.schoolSet !== 'cambridge-forms' ? 'openGap' : 'formation';
+    return q.topic;
+  }
+
+  function roundProfile(state, subject, track = 'cefr') {
+    const exam = subject === 'english' && track !== 'cefr' ? track : '';
+    const match = q => q?.subject === subject && (q.exam || '') === exam;
+    const tested = state.sessions.some(s => s.mode === 'diagnostic' && s.subject === subject &&
+      s.questionIds.length && s.questionIds.every(id => match(byId.get(id))));
+    const rows = new Map(), seen = new Set();
+    for (const a of Core.reportableAttempts(state)) {
+      const q = byId.get(a.questionId);
+      if (!match(q) || q.retired || !['practice','diagnostic'].includes(a.mode) ||
+          (!exam && q.focusOnly && !q.knowledge.foundation && !q.diagnosticOnly) || seen.has(q.id)) continue;
+      seen.add(q.id);
+      const key = area(q);
+      if (!rows.has(key)) rows.set(key, { key, samples: [] });
+      const samples = rows.get(key).samples;
+      samples.push(a);
+      if (samples.length > 12) samples.shift();
+    }
+    for (const row of rows.values()) {
+      row.total = row.samples.length;
+      row.correct = row.samples.filter(a => a.correct).length;
+      // A single answer never changes the weight. Smooth short runs towards neutral.
+      const independent = row.samples.filter(a => a.correct && !a.hinted).length;
+      row.need = row.total < 2 ? .5 : (row.total - independent + 1) / (row.total + 2);
+    }
+    return { exam, tested, rows };
+  }
+
+  function automaticRound(state, { subject, track, count }, random = Math.random) {
+    const n = Number(count);
+    if (![5,10,20].includes(n)) throw new Error('Unsupported round size');
+    const { exam, tested, rows } = roundProfile(state, subject, track);
+    const pool = exam ? Core.shuffled(questions.filter(q => q.exam === exam && !q.retired), random)
+      : practiceIds(state, {subject, level:'auto', format:'all'}, random).map(id => byId.get(id));
+    const seen = new Map(state.attempts.map((a,i) => [a.questionId,i+1]));
+    const need = q => tested ? rows.get(area(q))?.need ?? .5 : .5;
+    const formats = [false,true].map(fill => pool.filter(q => Boolean(q.fields) === fill));
+    const mean = group => {
+      const weights = new Map(group.map(q => [area(q),need(q)]));
+      return [...weights.values()].reduce((a,b) => a+b,0)/(weights.size || 1);
+    };
+    const delta = mean(formats[1])-mean(formats[0]);
+    const fillCount = Math.max(Math.ceil(.2*n),Math.min(Math.floor(.8*n),Math.round(n*(.5+.65*delta))));
+    const selected = [], counts = new Map(), materials = new Map();
+    const stats = exam ? new Map() : pointStats(state,subject);
+    const used = new Set();
+    for (let i=0; i<n; i++) {
+      const fill = Math.floor((i+1)*fillCount/n) > Math.floor(i*fillCount/n);
+      let best, score = Infinity;
+      for (const q of pool) {
+        if (used.has(q.id)) continue;
+        const skill = area(q);
+        const material = q.schoolSet || Core.readingPassage(q);
+        const taken = material ? materials.get(material) || 0 : 0;
+        const weakPoint = stats.get(q.knowledge.id)?.weak;
+        const weight = .25 + 2*need(q);
+        const cost = (seen.has(q.id) ? 10000 + seen.get(q.id)/(state.attempts.length+1) : 0)
+          + (Boolean(q.fields) !== fill ? 20000 : 0)
+          + ((counts.get(skill)||0)+.8)/weight
+          + (weakPoint ? -1.5 : 0) + (!exam && (counts.get(skill)||0) >= Math.ceil(n*.6) ? 15 : 0)
+          + (exam ? (taken >= 2 ? 1 : taken ? -.35 : 0) : taken * 2);
+        if (cost < score) { best=q; score=cost; }
+      }
+      if (!best) break;
+      selected.push(best);
+      used.add(best.id);
+      counts.set(area(best),(counts.get(area(best))||0)+1);
+      const key=best.schoolSet || Core.readingPassage(best);
+      if(key) materials.set(key,(materials.get(key)||0)+1);
+    }
+    // Keep related questions together without reordering saved rounds.
+    const order = new Map();
+    for (const q of selected) if (!order.has(q.schoolSet || q.id)) order.set(q.schoolSet || q.id,order.size);
+    selected.sort((a,b)=>order.get(a.schoolSet||a.id)-order.get(b.schoolSet||b.id));
+    if (selected.length !== n) throw new Error('Not enough questions');
+    return { subject, count:n, ids:selected.map(q=>q.id), mode:tested?'practice':'diagnostic' };
+  }
+
+
   globalThis.SmartStudyLearning = {
+    roundProfile, automaticRound,
     EVIDENCE_COUNT, diagnosticIds, placementResult, latestPlacement, mathProfile,
     englishRecommendations, englishProfile, subjectProfile, pointStats, practicePool, practiceIds, practiceFamily, topicProgress
   };
