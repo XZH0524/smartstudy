@@ -1478,7 +1478,7 @@
     const item = current();
     if (item.fields) {
       item.fields.forEach((field, index) => {
-        element(`#numeric-${index}`).value = correct || index ? String(field.expected)
+        element(`#numeric-${index}`).value = correct || (index && !item.whole) ? String(field.expected)
           : field.type === 'text' ? 'incorrect answer' : Number.isInteger(field.expected) ? String(field.expected + 1) : '0';
       });
       click('button[form="numeric-answer-form"]');
@@ -1696,7 +1696,7 @@
     assert(!document.querySelector('#format'));
     submitForm();
     await waitElement('.question-card');
-    assert(read().active.questionIds.every(id => byId.get(id).level === 'A1'));
+    equal(byId.get(read().active.questionIds[0]).level,'B1');
     await resetUi();
   });
 
@@ -1908,10 +1908,11 @@
     equal(report.topics.reading.passages, 1);
 
     await openSubject('english');
-    await fixtureRound(globalThis.EachVeyaSchoolPractice.find(set=>set.id==='journals').ids);
+    await fixtureRound(['passage-journals']);
     await waitElement('#numeric-0');
     await finishQuestions(() => true);
-    equal(read().sessions.at(-1).correct, 4);
+    equal(read().sessions.at(-1).correct, 1);
+    equal(byId.get('passage-journals').fields.length,4);
     await openSubject('math');
     await fixtureRound(globalThis.EachVeyaSchoolPractice.find(set=>set.id==='ticket-sales').ids);
     await waitElement('#numeric-0');
@@ -2072,10 +2073,11 @@
       await openSubject('english');
       click('[data-track="'+track+'"]');
       assert(!document.querySelector('.school-set-button,#format,#topic,#point,#ielts-target'));
-      await fixtureRound(globalThis.EachVeyaSchoolPractice.find(set=>set.id===id).ids);
+      const bundle=[...new Set(globalThis.EachVeyaSchoolPractice.find(set=>set.id===id).ids.map(k=>byId.get(k).wholeId||k))];
+      await fixtureRound(bundle);
       await waitElement('#question-title');
       equal(current().exam,track);
-      const total = globalThis.EachVeyaSchoolPractice.find(set=>set.id===id).ids.length;
+      const total=bundle.length;
       assert(element('.school-material').textContent.length>100);
       if(id==='ielts-canal') {
         equal(document.querySelectorAll('.option').length,3);
@@ -2103,6 +2105,46 @@
     }
   });
 
+  await test('旧版第四空续做整篇，漏填不可提交，每空单独判分',async()=>{
+    await resetUi();
+    const q=byId.get('passage-garden');
+    await fixtureRound([q.parts[3]]);
+    equal(document.querySelectorAll('.gap-slot input').length,4);
+    assert(!/to share|用 to|第 4 空/.test(element('.question-card').textContent));
+    assert(element('#question-title').textContent.startsWith('Complete'));
+    click('button[form="numeric-answer-form"]');
+    assert(!element('#numeric-error').hidden && !read().attempts.length);
+    fitsViewport();
+    ['open','brings','to','to share'].forEach((v,i)=>{element('#numeric-'+i).value=v;});
+    click('button[form="numeric-answer-form"]');
+    await waitElement('.feedback');
+    assert(element('.gap-results').textContent.includes('3 / 4'));
+    equal(Core.evaluateAnswer(q,Core.responseOf(read().attempts.at(-1))).marks,[false,true,true,true]);
+    click('[data-action="next"]');
+    await waitElement('.result-panel');
+    assert(element('.result-row').textContent.includes('3 / 4'));
+    await resetUi();
+  });
+
+  await test('通用英语首轮逐题调难，五题全对先推荐 C1，失误则回退',async()=>{
+    for(const good of [true,false]){
+      await resetUi();await openSubject('english');change('count','5');submitForm();
+      await waitElement('#question-title');
+      const path=[];
+      await finishQuestions(q=>{
+        path.push(q.level);
+        assert(!/[\u4e00-\u9fff]/.test(element('#question-title').textContent));
+        return good;
+      });
+      equal(path,good?['B1','A2','B2','C1','C2']:['B1','A1','A1','A1','A1']);
+      const saved=Backup.parse(Backup.serialize(read()),questions);
+      equal(Learning.latestPlacement(saved,'english').level,good?'C1':'A1');
+      assert(element('.placement-result').textContent.includes(good?'C1':'A1'));
+    }
+    await resetUi();
+  });
+
+
   await test('三类考试独立测评，按薄弱项增减，续做和备份保持方向', async()=>{
     await resetUi();
     for(const track of ['ielts','toefl','cambridge']){
@@ -2126,7 +2168,7 @@
       assert(!Learning.roundProfile(restored,'english','cefr').tested);
       const next=Learning.automaticRound(restored,{subject:'english',track,count:10},()=>.2);
       equal(next.mode,'practice');
-      assert(next.ids.every(id=>!first.questionIds.includes(id)));
+      assert(next.ids.every(id=>!restored.sessions.at(-1).questionIds.includes(id)));
       assert(next.ids.filter(id=>byId.get(id).fields).length>=6);
       click('.result-buttons [data-action="subject"]');
       await waitElement('#practice-form');

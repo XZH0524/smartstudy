@@ -294,6 +294,11 @@
     const wrongCounts = new Map();
     for (const attempt of reportableAttempts(state)) {
       latest.set(attempt.questionId, attempt);
+      // Reviewing a complete passage supersedes its old single-gap mistakes.
+      if (attempt.questionId.startsWith('passage-')) {
+        const passage=questions.find(q=>q.id===attempt.questionId);
+        if(passage?.whole) for(const id of passage.parts) latest.delete(id);
+      }
       if (!attempt.correct) wrongCounts.set(attempt.questionId, (wrongCounts.get(attempt.questionId) || 0) + 1);
     }
     return questions.filter(question => latest.has(question.id) && !latest.get(question.id).correct)

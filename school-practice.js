@@ -821,5 +821,54 @@
   }
 
 
+  // Original IDs remain readable for completed sessions and backups.
+  const lookup = new Map(questions.map(q=>[q.id,q]));
+  for (const set of sets.filter(s=>s.subject==='english')) {
+    const parts = set.ids.map(id=>lookup.get(id));
+    const first = parts[0];
+    if (!/\(1\)\s*[a-z]*_{2,}/i.test(first.material.body.en)) continue;
+    const id = 'passage-'+set.id;
+    const fields = parts.map((q,i)=>{
+      q.wholeId=id;
+      const choices=q.options?.map(o=>o.en);
+      return { ...(q.fields?.[0] || {type:'text',expected:choices[q.answer],choices}),
+        label:same('Gap '+(i+1)+' □'), reason:q.explanation };
+    });
+    const instruction=first.options?'Complete each gap with one of the words shown.':
+      set.id==='garden'||set.id==='journals'?'Complete the passage. Change the words in brackets where necessary.':
+      set.exam==='toefl'?'Complete all the words in context.':set.id==='ielts-roofs'?'Complete the summary using one word from the text per gap.':'Complete all the gaps in the passage.';
+    questions.push({id,subject:'english',level:set.level,topic:first.topic,track:'cefr',
+      ...(set.exam?{exam:set.exam}:{}),schoolSet:set.id,focusOnly:true,whole:true,reviewedSchool:first.reviewedSchool,parts:set.ids.slice(),
+      skill:'application',format:'fill',fields,material:first.material,prompt:same(instruction),
+      explanation:bi(...['zh','en'].map(lang=>parts.map((q,i)=>'('+(i+1)+') '+q.explanation[lang]).join('\n')))});
+  }
+
+  // Short single-answer TOEFL tasks keep a long mixed round from requiring
+  // eight separate full passages, and avoid recycling a passage in one round.
+  const shortTasks = [
+    ['The dean moved the talk to a larger venue because the original room lacked sufficient cap_____.','capacity','capacity means the number of people a room can hold','可容纳的人数'],
+    ['Students must submit the form by Friday. Late applications will not be acc_____.','accepted','After will not be, use the past participle of accept','被动语态用过去分词'],
+    ['The two essays reach opposite conclusions despite relying on the same evi_____.','evidence','Evidence is the information used to support an argument','支撑论点的证据'],
+    ['The experiment was repeated to find out whether the results were repr________.','reproducible','A reproducible result can be obtained again','能重复得到的结果'],
+    ['The team used a map to determine the exact loc_____ of the old well.','location','Location means the place where something is situated','具体所在位置'],
+    ['The storm forced the organisers to pos_____ the outdoor concert until next week.','postpone','Postpone means move to a later date','推迟到下周'],
+    ['The author compares two theories and explains the main dif_______ between them.','difference','The singular noun follows the main','主要区别用单数名词'],
+    ['The laboratory keeps the samples at a constant tem________ of four degrees Celsius.','temperature','Degrees Celsius measure temperature','摄氏度是温度单位'],
+    ['The deadline has been ext_____ by three days to allow more time for revision.','extended','The passive form is has been extended','延长截止期限'],
+    ['Students may bor___ a laptop from the library for up to two days.','borrow','Borrow something from someone','从图书馆借入'],
+    ['The lift is out of order, so please use the sta___ to reach the second floor.','stairs','Stairs connect the floors of a building','连接楼层的楼梯'],
+    ['You need written per_______ from your supervisor before entering the archive.','permission','Written permission is formal approval','书面许可'],
+    ['The conference fee includes lunch but does not cover tra___ expenses such as train tickets.','travel','Travel expenses include the cost of a journey','交通差旅费用'],
+    ['All members voted in favour of the proposal. The decision was una______.','unanimous','Unanimous means everyone agreed','全体一致'],
+    ['The samples were stored in separate containers to avoid cross-con___________.','contamination','Cross-contamination is transfer between samples','交叉污染'],
+    ['The graph illustrates a steady dec____ in attendance, from 120 to just 65.','decline','A decline is a fall in numbers','人数下降']
+  ];
+  shortTasks.forEach(([sentence,word,reason,zh],i)=>{
+    const body=sentence.replace(/([a-z]+)_+/i,(_,prefix)=>prefix+'_'.repeat(word.length-prefix.length));
+    questions.push({id:'toefl-context-'+(i+1),subject:'english',exam:'toefl',track:'cefr',focusOnly:true,
+      topic:'vocabulary',level:[4,5,8,9,10,11,12,15].includes(i)?'B1':'B2',skill:'application',
+      ...gap('Complete the word. Type the entire word.\n'+body,word,zh+'。',reason+'.')});
+  });
+
   globalThis.EachVeyaSchoolPractice = sets;
 })();

@@ -1863,3 +1863,8 @@ main[data-page="plan"]>.panel{margin-top:18px}
 .word-panel details[open] summary {margin-bottom:14px}
 .word-panel #word-error {color:#aa2942}
 .word-panel #word-error:empty {display:none}
+
+.passage-answers { white-space:pre-wrap; overflow-wrap:anywhere; line-height:2.2; }
+.passage-answers .gap-slot { display:inline-flex; align-items:center; gap:.35em; font-weight:600; color:#424fc0; vertical-align:middle; margin:.24em 0; }
+.passage-answers .gap-slot input.numeric-input { display:inline-block; width:9em; max-width:52vw; min-width:0; font-size:16px; padding:.35em .5em; height:42px; }
+.gap-results p { border-top:1px solid #ccd5ee; padding-top:.6em; overflow-wrap:anywhere; }

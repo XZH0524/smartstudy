@@ -19,7 +19,7 @@
       const question = index.get(attempt.questionId);
       if (question?.subject !== subject || typeof attempt.hinted !== 'boolean' || question.diagnosticOnly || question.retired) return [];
       // Repeated review, sample sets and placement do not establish a fresh practice result.
-      const practice = (['practice','diagnostic'].includes(attempt.mode) && (!question.focusOnly || question.knowledge.foundation))
+      const practice = (['practice','diagnostic'].includes(attempt.mode) && (!question.focusOnly || (question.whole && !question.exam) || question.knowledge.foundation))
         || (attempt.mode === 'ai' && question.ai === true)
         || (attempt.mode === 'science-ai' && question.role === 'practice');
       return [{ attempt, question, practice }];
@@ -34,6 +34,7 @@
 
   function placementResult(state, session) {
     if (!session || session.mode !== 'diagnostic') return null;
+    if(adaptiveCheck(session)) return estimate(state,session);
     const expected = diagnosticIds(session.subject).map(id => byId.get(id).originalId || id);
     const actual = new Set(session.questionIds.map(id => byId.get(id)?.originalId || id));
     if (!expected.length || expected.length !== session.questionIds.length || expected.some(id => !actual.has(id))) return null;
@@ -65,7 +66,7 @@
   }
 
   function latestPlacement(state, subject) {
-    const session = state.sessions.filter(item => item.subject === subject && item.mode === 'diagnostic' && item.questionIds.every(id=>byId.get(id)?.diagnosticOnly)).at(-1);
+    const session = state.sessions.filter(item => item.subject === subject && item.mode === 'diagnostic' && (adaptiveCheck(item)||item.questionIds.every(id=>byId.get(id)?.diagnosticOnly))).at(-1);
     return placementResult(state, session);
   }
 
@@ -139,7 +140,7 @@
     const seenPassages = new Set();
 
     for (const { attempt, question, practice } of evidenceRows(state, subject)) {
-      if (!practice || question.knowledge?.foundation || Date.parse(attempt.at) < cutoff) continue;
+      if (!practice || (placement?.adaptive && attempt.sessionId===placement.sessionId) || question.knowledge?.foundation || Date.parse(attempt.at) < cutoff) continue;
       const profile = adjustments[question.topic];
       if (question.level !== profile.level || profile.seen.has(question.id)) continue;
       const byStructure = subject === 'math' && question.topic === 'algebra' && question.level === 'L2';
@@ -150,13 +151,13 @@
       profile.seen.add(question.id);
       if (passage) seenPassages.add(passage);
       if (byStructure) profile.equations.set(question.equationFamily, attempt);
-      else profile.samples.push(attempt);
+      else profile.samples.push(question.whole ? {...attempt,credit:credit(question,attempt)} : attempt);
       const batch = byStructure ? [...profile.equations.values()] : profile.samples;
       const total = byStructure ? L2_EQUATION_COUNT : EVIDENCE_COUNT;
       if (batch.length < total) continue;
 
-      const correct = batch.filter(sample => sample.correct).length;
-      const independent = batch.filter(sample => sample.correct && sample.hinted === false).length;
+      const correct = batch.reduce((n,a)=>n+(a.credit??Number(a.correct)),0);
+      const independent = batch.reduce((n,a)=>n+(a.hinted===false ? a.credit??Number(a.correct) : 0),0);
       // Several very fast incorrect answers need more evidence before lowering a level.
       const lowAccuracy = correct <= (byStructure ? 0 : 2);
       const pacedRecheck = lowAccuracy && batch.filter(sample => !sample.correct && sample.durationMs >= 20 && sample.durationMs < 2000).length >= 2;
@@ -245,7 +246,8 @@
     const profiles = auto && subjectProfile(state, subject);
     if (auto) stats ||= pointStats(state, subject);
     const available = questions.filter(q => q.subject === subject && !q.retired && !q.diagnosticOnly
-      && (!q.focusOnly || (auto && q.knowledge.foundation))
+      && !(auto && q.subject==='english' && q.fields?.length===1 && q.prompt.en.endsWith('('+q.fields[0].expected+')'))
+      && !q.wholeId && (!q.focusOnly || (q.whole && !q.exam) || (auto && q.knowledge.foundation))
       && (!curriculum || q.curriculumRefs?.some(ref => ref.curriculum === curriculum))
 
       && (!topic || q.topic === topic) && (!point || q.knowledge.id === point));
@@ -403,28 +405,96 @@
     return q.topic;
   }
 
+  // Keep past single-gap attempts intact. Collapse only the unanswered tail.
+  function wholeRound(state) {
+    const s=state.active;
+    if (s?.subject!=='english' || !['practice','diagnostic','review'].includes(s.mode)) return state;
+    const ids=s.questionIds.map((id,i)=>i<s.index || s.answers[id]!==undefined ? id : byId.get(id)?.wholeId || id);
+    if(ids.every((id,i)=>id===s.questionIds[i])) return state;
+    return {...state,active:{...s,questionIds:[...new Set(ids)]}};
+  }
+
+  const rank=q=>levels.english.indexOf(q.level);
+  function checkPool(exam) {
+    return questions.filter(q=>q.subject==='english' && (q.exam||'')===exam && !q.retired &&
+      !q.wholeId && !q.diagnosticOnly && (exam || !q.focusOnly || q.whole) &&
+      !(q.fields?.length===1 && q.prompt.en.endsWith('('+q.fields[0].expected+')')));
+  }
+  function adaptiveCheck(s) {
+    const first=byId.get(s?.questionIds[0]);
+    return s?.subject==='english' && s.mode==='diagnostic' && [5,10,20].includes(s.questionIds.length)
+      && first && !first.diagnosticOnly && !first.exam && first.level==='B1';
+  }
+  function credit(q,a) {
+    if(!q.whole) return Number(a.correct);
+    const marks=Core.evaluateAnswer(q,Core.responseOf(a))?.marks;
+    return marks ? marks.filter(Boolean).length/marks.length : 0;
+  }
+  function checkRows(state,s) {
+    return state.attempts.filter(a=>a.sessionId===s.id).map(a=>{
+      const q=byId.get(a.questionId);
+      return {rank:rank(q), pass:!a.hinted && credit(q,a)>=.75};
+    });
+  }
+  function estimate(state,s) {
+    const rows=checkRows(state,s);
+    if(rows.length!==s.questionIds.length) return null;
+    let level='A1';
+    levels.english.forEach((name,i)=>{
+      const probes=rows.filter(r=>r.rank>=i);
+      if(probes.filter(r=>r.pass).length>=Math.max(2,probes.length*.6)) level=name;
+    });
+    return {level,completedAt:s.completedAt,sessionId:s.id,adaptive:true};
+  }
+  function tuneNext(state, random=Math.random) {
+    const s=state.active;
+    if(s?.subject!=='english'||s.mode!=='diagnostic'||![5,10,20].includes(s.questionIds.length)||!s.index) return state;
+    const ids=s.questionIds.slice(), i=s.index, first=byId.get(ids[0]);
+    if(!first?.exam && !adaptiveCheck(s)) return state;
+    const rows=checkRows(state,s), last=rows.at(-1);
+    if(!last || rows.length!==i || s.answers[ids[i]]!==undefined) return state;
+    const target=i===1 ? last.rank-(last.pass?1:2) :
+      i===2 ? [0,2,3][rows.filter(r=>r.pass).length] :
+      last.rank+(last.pass ? (i%5===0?-1:1) : -1);
+    const prior=ids.slice(0,i).map(id=>byId.get(id)), seen=new Set(state.attempts.map(a=>a.questionId));
+    let best=Infinity, next=ids[i];
+    for(const q of Core.shuffled(checkPool(first.exam||''),random)){
+      if(prior.includes(q)||!!q.fields!==!!byId.get(ids[i]).fields) continue;
+      const passage=q.schoolSet||Core.readingPassage(q);
+      const cost=100*Math.abs(rank(q)-target)+(seen.has(q.id)?20:0)
+        +(passage && prior.some(p=>(p.schoolSet||Core.readingPassage(p))===passage)?10:0)
+        +prior.filter(p=>area(p)===area(q)).length+(q.whole && prior.some(p=>p.whole)?8:0);
+      if(cost<best){next=q.id;best=cost;}
+    }
+    const at=ids.indexOf(next);
+    if(at>i) ids[at]=ids[i];
+    ids[i]=next;
+    return {...state,active:{...s,questionIds:ids}};
+  }
+
+
   function roundProfile(state, subject, track = 'cefr') {
     const exam = subject === 'english' && track !== 'cefr' ? track : '';
     const match = q => q?.subject === subject && (q.exam || '') === exam;
     const tested = state.sessions.some(s => s.mode === 'diagnostic' && s.subject === subject &&
-      s.questionIds.length && s.questionIds.every(id => match(byId.get(id))));
+      (subject!=='english' || exam || adaptiveCheck(s) || s.questionIds.every(id=>byId.get(id)?.diagnosticOnly)) && s.questionIds.length && s.questionIds.every(id => match(byId.get(id))));
     const rows = new Map(), seen = new Set();
     for (const a of Core.reportableAttempts(state)) {
       const q = byId.get(a.questionId);
       if (!match(q) || q.retired || !['practice','diagnostic'].includes(a.mode) ||
-          (!exam && q.focusOnly && !q.knowledge.foundation && !q.diagnosticOnly) || seen.has(q.id)) continue;
+          (!exam && q.focusOnly && !q.whole && !q.knowledge.foundation && !q.diagnosticOnly) || seen.has(q.id)) continue;
       seen.add(q.id);
       const key = area(q);
       if (!rows.has(key)) rows.set(key, { key, samples: [] });
       const samples = rows.get(key).samples;
-      samples.push(a);
+      samples.push({...a,credit:credit(q,a)});
       if (samples.length > 12) samples.shift();
     }
     for (const row of rows.values()) {
       row.total = row.samples.length;
       row.correct = row.samples.filter(a => a.correct).length;
       // A single answer never changes the weight. Smooth short runs towards neutral.
-      const independent = row.samples.filter(a => a.correct && !a.hinted).length;
+      const independent = row.samples.reduce((n,a)=>n+(a.hinted?0:a.credit),0);
       row.need = row.total < 2 ? .5 : (row.total - independent + 1) / (row.total + 2);
     }
     return { exam, tested, rows };
@@ -434,7 +504,8 @@
     const n = Number(count);
     if (![5,10,20].includes(n)) throw new Error('Unsupported round size');
     const { exam, tested, rows } = roundProfile(state, subject, track);
-    const pool = exam ? Core.shuffled(questions.filter(q => q.exam === exam && !q.retired), random)
+    const probe=subject==='english' && !tested;
+    const pool = exam || probe ? Core.shuffled(checkPool(exam), random)
       : practiceIds(state, {subject, level:'auto', format:'all'}, random).map(id => byId.get(id));
     const seen = new Map(state.attempts.map((a,i) => [a.questionId,i+1]));
     const need = q => tested ? rows.get(area(q))?.need ?? .5 : .5;
@@ -459,7 +530,10 @@
         const weakPoint = stats.get(q.knowledge.id)?.weak;
         const weight = .25 + 2*need(q);
         const cost = (seen.has(q.id) ? 10000 + seen.get(q.id)/(state.attempts.length+1) : 0)
-          + (Boolean(q.fields) !== fill ? 20000 : 0)
+          + (Boolean(q.fields) !== fill ? 200000 : 0)
+          + (probe ? 15000*Math.abs(rank(q)-[2,1,3,4,5][i%5]) : 0)
+          + (probe && !exam && !i && q.topic!=='reading'?5:0)
+          + (q.whole && selected.some(v=>v.whole)?10:0)
           + ((counts.get(skill)||0)+.8)/weight
           + (weakPoint ? -1.5 : 0) + (!exam && (counts.get(skill)||0) >= Math.ceil(n*.6) ? 15 : 0)
           + (exam ? (taken >= 2 ? 1 : taken ? -.35 : 0) : taken * 2);
@@ -475,14 +549,14 @@
     // Keep related questions together without reordering saved rounds.
     const order = new Map();
     for (const q of selected) if (!order.has(q.schoolSet || q.id)) order.set(q.schoolSet || q.id,order.size);
-    selected.sort((a,b)=>order.get(a.schoolSet||a.id)-order.get(b.schoolSet||b.id));
+    if(!probe) selected.sort((a,b)=>order.get(a.schoolSet||a.id)-order.get(b.schoolSet||b.id));
     if (selected.length !== n) throw new Error('Not enough questions');
     return { subject, count:n, ids:selected.map(q=>q.id), mode:tested?'practice':'diagnostic' };
   }
 
 
   globalThis.SmartStudyLearning = {
-    roundProfile, automaticRound,
+    roundProfile, automaticRound, tuneNext, wholeRound,
     EVIDENCE_COUNT, diagnosticIds, placementResult, latestPlacement, mathProfile,
     englishRecommendations, englishProfile, subjectProfile, pointStats, practicePool, practiceIds, practiceFamily, topicProgress
   };

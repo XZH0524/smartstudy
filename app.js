@@ -155,7 +155,7 @@
     diagnosticFinished: ['起点测试完成', 'Placement check complete'],
     diagnosticComplete: ['推荐的练习起点', 'Recommended starting levels'],
     diagnosticCaution: ['结果仅用于选择练习起点。', 'These results suggest practice starting points.'],
-    cefrScope: ['CEFR 等级用于标注练习难度。起点测试仅涵盖词汇、语法和阅读选择题。', 'CEFR levels label practice difficulty. The placement check covers multiple-choice vocabulary, grammar and reading questions.'],
+    cefrScope: ['CEFR 等级用于标注练习难度。起点测试根据答题情况调整难度，结果仅供选择练习起点，不代表正式认证。', 'CEFR levels label practice difficulty. This is a practice recommendation, not a certified CEFR result.'],
     cefrTrack: ['通用英语（CEFR）', 'General English (CEFR)'], ieltsTrack: ['雅思备考', 'IELTS preparation'],
     ieltsTarget: ['雅思目标分数', 'IELTS target band'], noTarget: ['暂不设置', 'No target set'],
     toeflTrack: ['托福备考', 'TOEFL preparation'], cambridgeTrack: ['剑桥英语', 'Cambridge English'],
@@ -282,7 +282,7 @@
   };
   let storageIssue = '';
   let persistent = true;
-  let state = loadState();
+  let state = Learning.wholeRound(loadState());
   let questions = Core.questionsForState(bank, state);
   let byId = new Map(questions.map(question => [question.id, question]));
   const aiFormats = { mixed: 'aiMixed', fill: 'aiFill', calculation: 'aiCalculation', choice: 'aiChoice' };
@@ -338,7 +338,7 @@
     return error.name === 'SecurityError' ? 'storageUnavailable' : 'storageDamaged';
   }
   function setState(next) {
-    state = next;
+    state = Learning.wholeRound(next);
     questions = Core.questionsForState(bank, state);
     byId = new Map(questions.map(question => [question.id, question]));
   }
@@ -795,6 +795,7 @@
         <section class="adaptive-note" aria-live="polite">
           <strong>${t(profile.tested?'adaptivePractice':'diagnosticMode')}</strong>
           <p id="setup-info">${t(profile.tested?'autoNext':'autoCheck')}</p>
+          ${english && !profile.tested ? '<small>'+(state.language==='zh'?'每答一题，下一题的难度会随表现调整。短文内所有空一起提交，整篇计为一道题。':'Difficulty adapts after each answer. Complete all gaps together. Each passage counts as one item.')+'</small>':''}
           ${profile.exam?`<small>${t('examSets')}</small>`:''}
         </section>
         <div class="start-row">
@@ -851,7 +852,7 @@
     return `<details class="panel study-panel study-details" id="archived-answers"><summary>${t('archivedAnswers')}</summary>
       <div class="result-list">${archived.slice().reverse().map(attempt => {
         const question = byId.get(attempt.questionId);
-        return `<details class="study-details"><summary>${text(question.prompt)}</summary>
+        return `<details class="study-details"><summary>${taskText(question)}</summary>
           <p class="section-note">${escapeHtml(new Date(attempt.at).toLocaleDateString(locale()))} · ${t('archivedQuestion')} · ${t(attempt.correct ? 'correct' : 'incorrect')}</p>
           ${renderAnswerDetails(question, attempt)}
         </details>`;
@@ -885,11 +886,38 @@
       'science-ai': accountEnabled ? 'scienceAiPreview' : 'scienceAiMode' })[mode] || mode);
   }
 
-  function renderMaterial(material, open = false) {
+  function taskText(q) {
+    if(q.subject!=='english') return text(q.prompt);
+    if(q.wholeId) return 'Complete gap ('+(byId.get(q.wholeId).parts.indexOf(q.id)+1)+').';
+    const prompt=q.prompt.en.replace(/^Fill the blank with the (present|past) simple form of the verb in brackets\./,'Complete the sentence using the verb in brackets.');
+    return escapeHtml(prompt);
+  }
+
+  function gapFeedback(q,answer) {
+    const marks=Core.evaluateAnswer(q,answer).marks;
+    return `<div class="gap-results"><strong>${marks.filter(Boolean).length} / ${marks.length} ${state.language==='zh'?'空正确':'gaps correct'}</strong>
+      ${q.fields.map((f,i)=>`<p><b class="${marks[i]?'score-ok':'score-error'}">(${i+1}) ${marks[i]?'✓':'✗'} ${escapeHtml(answer[i])}${marks[i]?'':' → '+escapeHtml(f.expected)}</b><br>${text(f.reason)}</p>`).join('')}</div>`;
+  }
+
+  function passageForm(q,response,graded,score) {
+    const body=escapeHtml(q.material.body.en).replace(/\((\d+)\)\s*([a-z]*)_{2,}/gi,(_,n,prefix)=>{
+      const i=Number(n)-1, field=q.fields[i];
+      return `<label class="gap-slot">(${n}) <input id="numeric-${i}" name="answer-${i}" class="numeric-input" data-numeric-input type="text"
+        autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Gap ${n}" placeholder="${prefix?_.slice(_.indexOf(prefix)):'Gap '+n}" maxlength="${Core.fieldInputLimit(field)}"
+        value="${escapeHtml(response[i]??'')}" ${graded?'readonly':''}>${score?(score.marks[i]?' ✓':' ✗'):''}</label>`;
+    });
+    return `<form id="numeric-answer-form" aria-labelledby="question-title" novalidate lang="en">
+      <div class="school-material passage-answers"><strong>${escapeHtml(q.material.title.en)}</strong><div>${body}</div></div>
+      ${q.fields.map((f,i)=>f.choices?`<p>(${i+1}) ${escapeHtml(f.choices.join(' / '))}</p>`:'').join('')}
+      <p id="numeric-error" class="inline-error" role="alert" hidden>Enter an English word or phrase in every gap.</p></form>`;
+  }
+
+
+  function renderMaterial(material, open = false, english = false) {
     if (!material) return '';
     return `<details class="school-material" ${open ? 'open' : ''}>
-      <summary>${open ? text(material.title) : t('schoolMaterial')}</summary>
-      <div lang="${material.body.zh === material.body.en ? 'en' : state.language}">${text(material.body)}</div>
+      <summary>${open ? (english?escapeHtml(material.title.en):text(material.title)) : t('schoolMaterial')}</summary>
+      <div lang="${material.body.zh === material.body.en ? 'en' : state.language}">${english?escapeHtml(material.body.en):text(material.body)}</div>
     </details>`;
   }
 
@@ -898,7 +926,7 @@
       return question.fields.map((field, index) => field.type === 'text' ? response[index]
         : field.label[state.language].replace('□', () => response[index])).join(' · ');
     }
-    return `${'ABCD'[response]} · ${question.options[response][state.language]}`;
+    return `${'ABCD'[response]} · ${question.options[response][question.subject==='english'?'en':state.language]}`;
   }
 
   function expectedLabel(question) {
@@ -906,6 +934,7 @@
   }
 
   function renderAnswerDetails(question, attempt) {
+    if(question.whole) return renderMaterial(question.material,false,true)+gapFeedback(question,Core.responseOf(attempt));
     return `${renderMaterial(question.material)}<p>${t('yourAnswer', { answer: answerLabel(question, Core.responseOf(attempt)) })}<br>
       ${t('rightAnswer', { answer: expectedLabel(question) })}<br>
       ${text(question.explanation)}${attempt.hinted ? `<br><strong>${t('hintUsed')}</strong>` : ''}</p>${study.renderEvidence(question)}`;
@@ -919,6 +948,7 @@
   };
 
   function renderNumericFields(question, response, graded, score, hideSolution = false) {
+    if(question.whole) return passageForm(question,response,graded,score);
     const textAnswer = question.fields.some(field => field.type === 'text');
     const multi = question.fields.length > 1;
     const equation = pilotEquations[question.id];
@@ -975,11 +1005,11 @@
       const chosen = choice === index;
       return `<button type="button" class="option ${chosen ? 'selected' : ''} ${correctOption ? 'correct' : ''} ${wrongOption ? 'incorrect' : ''}"
         role="radio" aria-checked="${chosen}" data-action="choose" data-choice="${index}" tabindex="${chosen || (choice === null && index === 0) ? '0' : '-1'}" ${graded ? 'disabled' : ''}>
-        <span class="option-letter" aria-hidden="true">${'ABCD'[index]}</span><span>${text(option)}</span>
+        <span class="option-letter" aria-hidden="true">${'ABCD'[index]}</span><span>${question.subject==="english"?escapeHtml(option.en):text(option)}</span>
         ${correctOption || wrongOption ? `<span class="option-feedback" aria-hidden="true">${correctOption ? '✓' : '×'}</span>` : ''}
       </button>`;
     }).join('');
-    const solution = `<p class="answer-line">${t('rightAnswer', { answer: expectedLabel(question) })}</p>
+    const solution = question.whole && showGrade ? gapFeedback(question,answer) : `<p class="answer-line">${t('rightAnswer', { answer: expectedLabel(question) })}</p>
         <p><strong>${t('explanation')}</strong></p><p>${text(question.explanation)}</p>${study.renderEvidence(question)}`;
     const feedback = delayedFeedback
       ? `<div class="feedback diagnostic-feedback"><h3 id="feedback-title" tabindex="-1">${t(diagnostic ? 'diagnosticSubmitted' : 'focusedSubmitted')}</h3></div>`
@@ -997,14 +1027,14 @@
         <div class="progress-fill" style="width:${done / total * 100}%"></div>
       </div>
       <section class="panel question-card">
-        <div class="question-tags"><span class="tag">${text(question.knowledge.label)}</span>
+        <div class="question-tags"><span class="tag">${question.subject==="english" && !graded ? escapeHtml(question.level) : text(question.knowledge.label)}</span>
           ${question.reviewedSchool ? `<span class="tag">${t('schoolReviewed')}</span>` : ''}
           ${question.ai ? `<span class="tag">${t(accountEnabled ? 'aiPreviewBank' : 'aiGenerated')}</span>` : ''}
           ${question.ai || question.sample || question.format === 'fill' ? `<span class="tag">${t(aiFormats[question.format || 'choice'])}</span>`
             : question.skill ? `<span class="tag">${text(skills[question.skill])}</span>` : ''}</div>
-        ${renderMaterial(question.material, true)}
+        ${question.whole?'':renderMaterial(question.material,true,question.subject==='english')}
         ${pilotStage?.id === 'lesson' ? renderPilotLesson(session.subject, question) : ''}
-        <h2 id="question-title" class="question-title">${pilotEquations[question.id] ? t('equationTitle') + '<span class="equation-display">' + pilotEquations[question.id][0] + '</span>' : text(question.prompt)}</h2>
+        <h2 id="question-title" class="question-title">${pilotEquations[question.id] ? t('equationTitle') + '<span class="equation-display">' + pilotEquations[question.id][0] + '</span>' : taskText(question)}</h2>
         ${question.retired ? `<p class="field-help">${t('archivedQuestion')}</p>` : ''}
         ${question.fields ? renderNumericFields(question, choice || [], graded, showGrade ? score : null, guidedMiss)
           : `<div class="options" role="radiogroup" aria-labelledby="question-title">${options}</div>`}
@@ -1062,14 +1092,14 @@
       <div class="mistake-list">${filtered.map(({question,attempt,wrongCount})=>`<article class="mistake-card">
         <div class="mistake-meta"><span>${subjectName(question.subject)} · ${text(question.knowledge.label)}</span>
           <span>${t('wrongCount',{n:wrongCount})} · ${escapeHtml(new Date(attempt.at).toLocaleDateString(locale()))}</span></div>
-        <h3>${text(question.prompt)}</h3>
+        <h3>${taskText(question)}</h3>
         ${renderMaterial(question.material)}
         <div class="review-line">
           ${question.retired?`<p class="field-help">${t('archivedQuestion')}</p>`:button(t('reviewOne'),'review-one','secondary',`data-id="${question.id}"`)}
           <details class="review-explain"><summary>${t('reviewDetails')}</summary>
-            <p class="mistake-answer">${t('yourAnswer',{answer:answerLabel(question,Core.responseOf(attempt))})}</p>
+            ${question.whole?gapFeedback(question,Core.responseOf(attempt)):`<p class="mistake-answer">${t('yourAnswer',{answer:answerLabel(question,Core.responseOf(attempt))})}</p>
             ${question.retired?'':study.renderClue(question,attempt,nextDay)}
-            <p><strong>${t('rightAnswer',{answer:expectedLabel(question)})}</strong><br>${text(question.explanation)}</p>
+            <p><strong>${t('rightAnswer',{answer:expectedLabel(question)})}</strong><br>${text(question.explanation)}</p>`}
           </details>
         </div>
       </article>`).join('')}</div>`;
@@ -1096,7 +1126,7 @@
     const wrong = attempts.filter(attempt => !attempt.correct && !byId.get(attempt.questionId)?.retired);
     const placement = Learning.placementResult(state, session);
     const direction = byId.get(session.questionIds[0])?.exam || 'cefr';
-    const overview = !placement && ['practice','diagnostic'].includes(session.mode) ? Learning.roundProfile(state,session.subject,direction) : null;
+    const overview = (!placement || placement.adaptive) && ['practice','diagnostic'].includes(session.mode) ? Learning.roundProfile(state,session.subject,direction) : null;
     const diagnostic = session.mode === 'diagnostic';
     const nextDay = Coach.lessonChecks(state, questions);
     return `<div class="page-heading"><div>
@@ -1119,7 +1149,7 @@
           `}
         </div>
       </section>
-      ${overview ? breakdown(overview) : renderPlacementResult(placement)}
+      ${renderPlacementResult(placement)}${overview ? breakdown(overview) : ''}
       ${study.renderFocusResult(state, questions, session)}
       <section class="result-list"><h2>${t('answerDetails')}</h2>${session.questionIds.map(id => {
         const question = byId.get(id);
@@ -1127,7 +1157,7 @@
         return `<div class="result-row ${attempt.correct ? '' : 'wrong'}">
           <span class="result-status" aria-hidden="true">${attempt.correct ? '✓' : '×'}</span>
           <details>
-            <summary><span class="sr-only">${t(attempt.correct ? 'correct' : 'incorrect')} </span>${text(question.prompt)}</summary>
+            <summary><span class="sr-only">${t(attempt.correct ? 'correct' : 'incorrect')} </span>${taskText(question)}</summary>
             ${question.retired ? `<p class="field-help">${t('archivedQuestion')}</p>` : !pilotStage && !attempt.correct && Core.schedulesLessonCheck(question) ? study.renderClue(question, attempt, nextDay) : ''}
             ${renderAnswerDetails(question, attempt)}
             ${question.retired ? '' : study.renderQuestionReport(question, state.flags.find(flag => flag.questionId === id))}
@@ -1163,6 +1193,9 @@
       if (options.lessonCheck && !Coach.lessonChecks(current, questions).some(task =>
         task.focus === options.focus && task.ready && task.id === options.ids[0])) throw new Error('The next-day check changed');
       if (options.sample) return Core.startAlgebraSample(current, bank, options.level, options.format);
+      if (options.mode==='review' && options.subject==='english' && options.ids) {
+        options={...options,ids:[...new Set(options.ids.map(id=>byId.get(id)?.wholeId||id))]};
+      }
       if (options.ids) return Core.startSession(current, questions, options);
       const ids = Learning.practiceIds(current, options);
       const count = options.count === 'all' ? ids.length : Number(options.count);
@@ -1483,7 +1516,7 @@
         let advanced = false;
         commit(current => {
           if (current.active?.id !== active?.id || current.active?.index !== active?.index) return current;
-          const updated = Core.advanceSession(current, questions);
+          const updated = Learning.tuneNext(Core.advanceSession(current, questions));
           advanced = true;
           return !updated.active && updated.unavailable?.active.length ? Core.normalizeState(updated, bank) : updated;
         });
@@ -1581,7 +1614,7 @@
       if (action === 'setup') { forceSetup = true; go('practice'); }
 
       if (action === 'recommended-set') {
-        await begin({ subject: target.dataset.subject, level: 'auto', format: 'all', count: 5 });
+        await begin({ subject: target.dataset.subject, automatic:target.dataset.subject==='english',track:'cefr',level: 'auto', format: 'all', count: 5 });
       }
       if (action === 'subject' || action === 'topic-practice') openSetup(target.dataset.subject, target.dataset.track);
       if (action === 'ai-start') await beginAi(target.dataset.level);
@@ -1703,7 +1736,7 @@
   }
   if (testing) {
     const script = document.createElement('script');
-    script.src = 'tests.js?v=2.43';
+    script.src = 'tests.js?v=2.44';
     document.body.appendChild(script);
   }
 })();
