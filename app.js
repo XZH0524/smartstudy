@@ -241,10 +241,16 @@
     accountSend: ['获取测试验证码', 'Get test code'], accountCode: ['六位验证码', 'Six-digit code'],
     accountVerify: ['验证并登录', 'Verify and sign in'], accountRestart: ['重新获取验证码', 'Request another code'],
     accountSent: ['请在终端查看六位验证码。如果没出现，请点「重新获取验证码」，检查演示账号和邀请码。首次登录需要一张未使用的邀请码。', 'Look in Terminal for the six-digit code. If none appears, request another code and check the demo account and invitation. First sign-in requires an unused invitation.'],
+    needDigits:['请只填终端里「登录验证码」旁的 6 位数字。含字母的长串是邀请码，不能填在这里。','Use only the six digits beside the login code in Terminal. Do not paste an invitation.'],
+    demoBlocked:['该演示账号暂不可用，请更换账号。','This demo account is unavailable. Choose another.'],
+    newCodeReady:['已重新生成，请用终端里的最新六位数字。','Use the latest six digits in Terminal.'],
     accountInvalidCode: ['验证码有误、已过期或已用过。请检查终端里的六位码，或重新获取。', 'The code is incorrect, expired, or already used. Check the six-digit code in Terminal or request another one.'],
     accountConnection: ['暂时无法连接本机测试服务。请确认终端启动窗口还开着，再重试。', 'The local test server could not be reached. Keep its Terminal window open and try again.'],
     accountFailed: ['无法完成操作。请检查测试凭证、邀请码或验证码。', 'The action could not be completed. Check the test identity, invitation or code.'],
     accountRate: ['尝试次数过多，请稍后再试。', 'Too many attempts. Try again later.'],
+    draftIsolated:['暂存记录无法合并，已在此标签页单独保留。当前显示服务器记录。','A pending copy could not be merged. It is isolated in this tab. Showing server records.'],
+    draftUnavailable:['本页无法暂存。同步成功前请勿刷新或关闭页面。','This tab cannot store pending practice. Keep it open until sync succeeds.'],
+    sessionEnded:['登录已过期或已在其他页面切换。请重新登录原账号，恢复此标签页暂存的作答。','Session ended or switched. Sign back in to the original account to recover practice saved in this tab.'],
     accountLoadFailed: ['暂时无法恢复登录状态，可继续练习或重试。', 'Sign-in state could not be restored. You can keep practising or retry.'],
     accountSignout: ['退出账号', 'Sign out'], accountFree: ['免费版', 'Free'], accountPlus: ['升级版试用', 'Plus trial'],
     accountHelp: ['同步成功后，换设备也能继续未完成的练习。已提交答案、提示和题目位置会同步。尚未提交的输入留在当前页面。', 'After syncing, you can resume an unfinished set on another device. Submitted answers, hints and your position sync. Unsubmitted input stays on this page.'],
@@ -308,6 +314,7 @@
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
   }
+  const quickDemo=accountEnabled && location.hostname==='127.0.0.1' && document.querySelector('meta[name="eachveya-local-demo"]')?.content==='quick';
   const privateEmail=accountEnabled && document.querySelector('meta[name="eachveya-email"]')?.content==='private';
   const emailCopy={
     accountLogin:['邮箱登录','Email sign-in'],accountSubtitle:['仅限已获准参加的用户。首次登录需要邀请码。','Approved learners only. An invitation is required on first use.'],
@@ -360,6 +367,7 @@
       setState(update(state));
       if (Object.keys(state).some(key => state[key] !== previous[key])) {
         account.pending = { ...state };
+        account.noDraft = !account.draft.save(account.revision, account.pending);
         void flushAccount(account);
       }
       return;
@@ -384,7 +392,7 @@
   function updateStorageNotice() {
     const notice = document.getElementById('storage-notice');
     if (!notice) return;
-    const message = (account ? (account.space.issue ? 'spaceProblem' : account.error ? 'accountUnsaved' : '') : storageIssue)
+    const message = (account ? (account.noDraft ? 'draftUnavailable' : account.space.issue ? 'spaceProblem' : account.error ? 'accountUnsaved' : account.isolated ? 'draftIsolated' : '') : storageIssue)
       || (state.unavailable ? 'storagePendingCatalog' : '');
     notice.hidden = !message;
     notice.innerHTML = message ? t(message) : '';
@@ -421,7 +429,7 @@
     const parent = ({ words: 'practice', result: 'practice', coach: 'mistakes', report: 'records' })[page] || page;
     navigation.innerHTML = ['home','practice','plan','mistakes','records'].map(id => `<a class="nav-link ${parent === id ? 'active' : ''}" href="#${id}" ${page === id ? 'aria-current="page"' : ''}><span class="nav-icon" aria-hidden="true">${Art.icon(id)}</span><span>${t(id)}</span>${id === 'mistakes' && count ? `<span class="nav-count">${count}</span>` : ''}</a>`).join('');
     document.getElementById('local-label').innerHTML = account ? t('accountLocal', { tier: copy[account.tier === 'plus' ? 'accountPlus' : 'accountFree'][chinese ? 0 : 1] }) : t('local');
-    if (accountEnabled) document.querySelector('.version').innerHTML = t('previewVersion')+' · 2.46';
+    if (accountEnabled) document.querySelector('.version').innerHTML = t('previewVersion')+' · 2.49';
     const accountLink = document.getElementById('account-link');
     accountLink.hidden = !accountEnabled;
     accountLink.innerHTML = t(account ? 'account' : 'accountLogin');
@@ -457,30 +465,97 @@
 
   const chooseLang=(zh,en)=>state.language==='zh'?zh:en;
   const icons=['🌱','🪐','🐳','🦊','🚀'];
-  function personalPanel(){
+  function profileSky(){
+    return `<svg class="orbit-sky" viewBox="0 0 480 236" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="sunset248" x2=".28" y2="1"><stop stop-color="#fff6ab"/><stop offset=".53" stop-color="#ffb35d"/><stop offset="1" stop-color="#ff7081"/></linearGradient>
+        <linearGradient id="ring248"><stop stop-color="#a5d9ff"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fbceff"/></linearGradient>
+        <clipPath id="planet248"><circle r="68"/></clipPath>
+      </defs>
+      <g stroke="#eff4ff" stroke-opacity=".22" transform="rotate(-20 295 110)">
+        <ellipse cx="295" cy="110" rx="195" ry="76"/><ellipse cx="295" cy="110" rx="275" ry="106" stroke-dasharray="5 6"/>
+        <circle cx="101" cy="103" r="6" fill="#aef5ff"/><circle cx="442" cy="180" r="4" fill="#fff"/>
+      </g>
+      ${[[84,39,7],[190,58,10],[427,160,8],[383,34,5],[208,202,5],[113,170,4],[38,125,4],[454,44,7]].map(([x,y,r])=>`<path d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10" transform="translate(${x} ${y}) scale(${r/9})" fill="#fff7cd"/>`).join('')}
+      <g transform="translate(294 113) rotate(-21)">
+        <ellipse rx="148" ry="32" stroke="url(#ring248)" stroke-width="13"/>
+        <circle r="68" fill="url(#sunset248)"/>
+        <g clip-path="url(#planet248)" stroke-linecap="round">
+          <path d="M-78-37H10M31-37H67M-30-15H84M-70 6H30M-22 46H74" stroke="#fff4b2" stroke-opacity=".45" stroke-width="10"/>
+          <path d="M-76-23H-13M17-1H68M-45 57H57" stroke="#ff9760" stroke-width="5"/>
+          <path d="M31-69Q95 31-56 50L30 89 96 18Z" fill="#f95783" opacity=".29"/>
+        </g>
+        <path d="M-148 0a148 32 0 0 0 296 0" stroke="url(#ring248)" stroke-width="13"/>
+        <path d="M-164 0a164 40 0 0 0 328 0" stroke="#fecbff" stroke-width="2"/>
+      </g>
+      <circle cx="135" cy="76" r="14" fill="#97dafa"/><path d="M123 82q19 2 20-17a14 14 0 0 1-20 17" fill="#63a1ff"/>
+      <circle cx="392" cy="191" r="10" fill="#f6b3e8"/>
+    </svg>`;
+  }
+  function personalPanel(guestCount,guestMessage,status,disabled){
     const {nickname,avatar,words}=account.space.value;
+    const l=chooseLang, stats=Core.getStats(state,questions), days=Core.dailyStats(state);
+    const recent=days.reduce((n,d)=>n+d.total,0);
+    const current=state.active;
+    const max=Math.max(1,...days.map(d=>d.total));
     let hasGuest=false;
     try {hasGuest=!words && !!localStorage.getItem(storagePrefix+'.words.v1');} catch {}
-    return `<section class="panel configuration">
-      <h2 id="learner-name">${icons[avatar]} ${escapeHtml(nickname||chooseLang('学习者','Learner'))} · ${escapeHtml(account.id.slice(0,6))}</h2>
-      <p>${chooseLang('累计作答','Answers')} ${Core.reportableAttempts(state).length} · ${chooseLang('已练单词','Words practised')} ${Object.keys(words?.progress||{}).length}</p>
-      <div class="inline-actions"><a href="#words">${t('words')}</a> · <a href="#records">${t('records')}</a></div>
-      <details><summary>${chooseLang('编辑头像和昵称','Edit avatar and nickname')}</summary>
-      <form id="profile-form">
-      <label class="field">${chooseLang('昵称（请勿使用真实姓名）','Nickname (avoid your real name)')}<input name="nickname" maxlength="20" value="${escapeHtml(nickname)}" autocomplete="off"></label>
-      <label class="field">${chooseLang('头像','Avatar')}<select name="avatar">${icons.map((icon,i)=>`<option value="${i}" ${i===avatar?'selected':''}>${icon}</option>`).join('')}</select></label>
-      <button class="button">${chooseLang('保存资料','Save profile')}</button><p role="alert" id="profile-error"></p></form></details>
-      ${hasGuest?button(chooseLang('复制本浏览器的游客词书','Copy guest vocabulary'),'copy-words','secondary'):''}
-      <p id="space-time"></p>
-      <div id="space-conflict" hidden>
-        <p>${chooseLang('本页的词书或昵称未保存。可以先下载本页副本，再加载服务器版本。副本含个人资料，请妥善保管。','Unsaved changes. Save a private copy before reloading from the server.')}</p>
-        ${button(chooseLang('下载本页副本','Download local copy'),'space-export','secondary')}
-        ${button(chooseLang('加载服务器版本','Load server version'),'space-reload','secondary')}
+    const tiles=[
+      ['records','records',l('累计作答','Answers'),stats.total],
+      ['target','report',l('答题正确率','Accuracy'),stats.accuracy===null?'—':stats.accuracy+'%'],
+      ['practice','words',l('已练单词','Words practised'),Object.keys(words?.progress||{}).length],
+      ['mistakes','mistakes',l('待复习错题','To review'),stats.mistakes]
+    ];
+    return `<div class="profile-hub">
+      <section class="profile-cover">
+        ${profileSky()}
+        <div class="profile-id"><div class="profile-face" aria-hidden="true">${icons[avatar]}</div>
+          <div><span class="profile-tier">${Art.icon('star')}${t(account.tier==='plus'?'accountPlus':'accountFree')}</span>
+          <h1 id="learner-name">${escapeHtml(nickname||l('学习者','Learner'))}</h1>
+          <span class="profile-number">ID · ${escapeHtml(account.id.slice(0,6))}</span></div>
+        </div>
+        <div class="profile-actions">${button((current?t('resume'):t('start'))+Art.icon('arrow'),current?'resume':'setup','profile-go')}
+        ${button(l('编辑资料','Edit profile'),'profile-edit','profile-edit','aria-controls="profile-form" aria-expanded="false"')}</div>
+      </section>
+      <form id="profile-form" hidden>
+        <label>${l('昵称（请勿使用真实姓名）','Nickname (avoid your real name)')}<input name="nickname" maxlength="20" value="${escapeHtml(nickname)}" autocomplete="off"></label>
+        <label>${l('头像','Avatar')}<select name="avatar">${icons.map((icon,i)=>`<option value="${i}" ${i===avatar?'selected':''}>${icon}</option>`).join('')}</select></label>
+        <button class="button">${l('保存资料','Save profile')}</button><p role="alert" id="profile-error"></p>
+      </form>
+      <div class="profile-metrics">${tiles.map(([icon,href,label,value])=>`<a href="#${href}"><i>${Art.icon(icon)}</i><span>${label}<b>${value}</b></span>${Art.icon('next')}</a>`).join('')}</div>
+      <div class="profile-columns">
+        <section class="profile-box profile-week">
+          <div class="profile-title"><h2>${l('近 7 天练习','Last 7 days')}</h2><a href="#report">${l('学习报告','Report')}${Art.icon('next')}</a></div>
+          <p>${recent?l('共作答 '+recent+' 次，练习了 '+days.filter(d=>d.total).length+' 天',recent+' answers across '+days.filter(d=>d.total).length+' days'):l('近 7 天还没有作答，完成练习后会在这里显示。','Your activity will appear here after you practise.')}</p>
+          <div class="profile-days" aria-label="${l('每日作答次数','Daily answers')}">${days.map(({date,total},i)=>`<div><b>${total||''}</b><div><i style="height:${total*100/max}%"></i></div><span>${i===6?l('今天','Today'):date.toLocaleDateString(locale(),{weekday:'short'})}</span></div>`).join('')}</div>
+          <div class="profile-links"><a href="#words">${Art.icon('practice')}${t('words')}${Art.icon('next')}</a><a href="#plan">${Art.icon('plan')}${t('plan')}${Art.icon('next')}</a></div>
+        </section>
+        <section class="profile-box profile-settings">
+          <h2>${l('账号管理','Account settings')}</h2>
+          <div class="profile-sync"><span id="account-sync-status" role="status">${t(syncMessage())}</span>${button(l('刷新同步','Refresh'),'account-sync','ghost',disabled)}</div>
+          <p id="space-time"></p>
+          <div id="space-conflict" hidden>
+            <p>${l('本页的词书或昵称未保存。请先下载副本，再加载服务器版本。','Download your unsaved changes before reloading.')}</p>
+            ${button(l('下载本页副本','Download local copy'),'space-export','secondary')}
+            ${button(l('加载服务器版本','Load server version'),'space-reload','secondary')}
+          </div>
+          <details ${status||guestCount||hasGuest?'open':''}><summary id="guest-records-title">${Art.icon('records')}${l('备份与迁移','Backup and transfer')}</summary>
+            <p>${t(guestMessage,{n:guestCount})}</p>
+            ${guestCount?button(t('accountGuestAction'),'account-migrate','secondary',disabled):''}
+            ${hasGuest?button(l('复制本浏览器的游客词书','Copy guest vocabulary'),'copy-words','secondary'):''}
+            <p id="account-migration-status" tabindex="-1" role="status">${status?t(status.key,status):''}</p>
+            <p>${t('accountGuestBackup')}</p><a href="#records/backup">${t('accountGuestBackupLink')}</a>
+          </details>
+          <details><summary>${Art.icon('target')}${l('设备与登录','Devices and sessions')}</summary>
+            <p>${t('accountHelp')}</p>${button(l('退出其他设备','Sign out other devices'),'logout-others','secondary')}
+          </details>
+          <p role="status" id="devices-status"></p>
+          ${button(t('accountSignout'),'account-logout','ghost',disabled)}
+        </section>
       </div>
-      ${button(chooseLang('退出其他设备','Sign out other devices'),'logout-others','secondary')}
-      <p role="status" id="devices-status"></p>
-    </section>`;
+    </div>`;
   }
+
   function personalStatus(){
     if(!account) return;
     const {changed,issue}=account.space;
@@ -533,10 +608,46 @@
 
   function showSync() {
     personalStatus();
+    if (['login_required','account_changed'].includes(account?.space.issue)) {
+      leaveAccount(account,true);
+      return;
+    }
     const element = document.getElementById('account-sync-status');
     if (account && element) element.innerHTML = t(syncMessage());
     updateStorageNotice();
   }
+
+  function demoLogin() {
+    const zh=state.language==='zh', label=chooseLang;
+    const step=auth.challenge?2:1;
+    const accounts=[Account.demoContacts.email,Account.demoContacts.phone,'learner2@example.test'];
+    const selected=auth.contact||accounts[0];
+    const detail=selected===accounts[1]?label('演示手机','Demo phone'):label('演示邮箱','Demo email');
+    return `<section class="ev-login" aria-labelledby="login-heading">
+      <header><img src="eachveya-192.png?v=2.37" alt="" width="52" height="52">
+      <div><b>EachVeya</b><span>${label('本机体验','Local preview')}</span></div>
+      <small>${step} / 2</small></header>
+      <div class="login-progress"><i></i><i class="${step===2?'active':''}"></i></div>
+      <h1 id="login-heading">${step===1?label('选择演示账号','Choose a demo account'):label('输入六位验证码','Enter the six-digit code')}</h1>
+      <p class="login-sub">${step===1?label('首次使用会自动建立测试账号，无需邀请码。','A test account is created on first use. No invitation needed.'):label('打开刚才的终端窗口，找到最后一行「登录验证码」。','Find the latest login code in the Terminal window you opened earlier.')}</p>
+      <form id="account-form" novalidate>
+        ${step===1?`<div class="login-choices">
+        ${accounts.map((contact,i)=>`<label><input type="radio" name="contact" value="${contact}" ${selected===contact?'checked':''}>
+          <span><strong>${[label('演示邮箱 A','Demo email A'),label('演示手机','Demo phone'),label('演示邮箱 B','Demo email B')][i]}</strong><small>${contact}</small></span></label>`).join('')}
+        </div>
+        <button class="button" type="submit">${label('获取六位验证码','Get a six-digit code')}</button>`:
+        `<div class="login-target">${detail} · ${escapeHtml(selected)}</div>
+         <label class="login-otp"><span>${label('验证码','Login code')}</span><small>${label('5 分钟内有效','Valid for 5 minutes')}</small>
+         <input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="······" aria-describedby="account-login-status" required></label>
+         <button class="button" type="submit">${t('accountVerify')}</button>
+         <div class="login-nav">${button(label('更换账号','Change account'),'account-restart','ghost')}${button(label('重新获取','Get a new code'),'demo-resend','ghost')}</div>`}
+        <p id="account-login-status" role="status">${auth.status?t(auth.status):''}</p>
+      </form>
+      ${auth.status==='accountLoadFailed'?button(t('accountSync'),'account-sync','secondary'):''}
+      <footer>${zh?'仅在这台电脑上测试，不发送短信或邮件。':'Local demo only. No text or email is sent.'}</footer>
+    </section>`;
+  }
+
 
   function renderAccount() {
     if (account) {
@@ -546,22 +657,9 @@
       const guestMessage = guestCount === null ? 'accountGuestUnavailable' : guestCount ? 'accountGuestAvailable' : 'accountGuestEmpty';
       const status = account.migrationStatus;
       const disabled = account.migrating ? 'disabled' : '';
-      return `${heading(t('account'), t('accountHelp'))}
-        ${personalPanel()}
-        <section class="panel configuration">
-          <h2>${t(account.tier === 'plus' ? 'accountPlus' : 'accountFree')}</h2>
-          <p id="account-sync-status" role="status">${t(syncMessage())}</p>
-          <div class="inline-actions">${button(t('accountSync'), 'account-sync', 'secondary', disabled)}
-          ${button(t('accountSignout'), 'account-logout', 'secondary', disabled)}</div>
-        </section>
-        <section class="panel configuration" aria-labelledby="guest-records-title">
-          <h2 id="guest-records-title">${t('accountGuestTitle')}</h2>
-          <p>${t(guestMessage, { n: guestCount })}</p>
-          ${guestCount ? button(t('accountGuestAction'), 'account-migrate', '', disabled) : ''}
-          <p id="account-migration-status" tabindex="-1" role="status">${status ? t(status.key, status) : ''}</p>
-          <p>${t('accountGuestBackup')}</p><a href="#records/backup">${t('accountGuestBackupLink')}</a>
-        </section>`;
+      return personalPanel(guestCount,guestMessage,status,disabled);
     }
+    if(quickDemo) return demoLogin();
     const disabled = auth.busy ? 'disabled' : '';
     const form = auth.challenge ? `<label class="field"><span>${t('accountCode')}</span>
       <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"
@@ -582,6 +680,31 @@
       ${auth.status === 'accountLoadFailed' ? button(t('accountSync'), 'account-sync', 'secondary') : ''}`;
   }
 
+  // Broadcast only a signal. Never share identifiers or learning records across tabs.
+  const sessionChannel = accountEnabled && typeof BroadcastChannel === 'function'
+    ? new BroadcastChannel('eachveya-session-v1') : null;
+  function leaveAccount(prior, expired) {
+    if (account !== prior) return;
+    cancelAiRequest();
+    account = null;
+    auth = { challenge:'', busy:false, status:expired?'sessionEnded':'' };
+    selected = null;
+    resultId = backupStatus = null;
+    setState(loadState());
+    if (expired) location.hash = 'account';
+    render();
+  }
+  async function checkSession() {
+    const prior = account;
+    if (!prior || prior.leaving) return;
+    try {
+      const profile = await Account.request('/api/session');
+      if (profile.id !== prior.id) leaveAccount(prior,true);
+    } catch (e) {
+      if (e.status === 401) leaveAccount(prior,true);
+    }
+  }
+
   async function flushAccount(sync) {
     if (sync.flushing) return sync.flushing;
     if (!sync.pending || account !== sync) return;
@@ -593,7 +716,7 @@
         try {
           const saved = await Account.request('/api/history', { owner: sync.id, revision: sync.revision, activeSync: true, study: pending });
           if (account !== sync) return;
-          if (saved.owner !== sync.id) throw new Error('account_changed');
+          if (saved.owner !== sync.id || !saved.study || !Number.isSafeInteger(saved.revision) || saved.revision < sync.revision) throw new Error('account_changed');
           sync.revision = saved.revision;
           if (saved.stale) {
             sync.stale = true;
@@ -611,10 +734,14 @@
             const synced = Core.normalizeState(saved.study, bank);
             const activeChanged = JSON.stringify(state.active) !== JSON.stringify(synced.active);
             setState(synced);
+            sync.draft.clear();
+            sync.noDraft = false;
             if (activeChanged && route() === 'practice') render();
           }
-        } catch (_) {
+          if (sync.pending) sync.noDraft = !sync.draft.save(sync.revision, sync.pending);
+        } catch (error) {
           sync.pending ||= pending;
+          if (error.status===401 || error.message==='account_changed') leaveAccount(sync,true);
           sync.error = true;
           break;
         }
@@ -633,10 +760,31 @@
     if (account !== prior || saved.owner !== profile.id) throw new Error('account_changed');
     if (prior && (prior.pending || prior.flushing || prior.migrating || prior.id !== profile.id || saved.revision < prior.revision)) throw new Error('account_changed');
     cancelAiRequest();
-    account = { ...profile, space:Account.space(personal,showSync), revision: saved.revision, pending: null, flushing: null, error: false, stale: false,
+    const draft = Account.practiceDraft(profile.id);
+    let recovery, pending, isolated = prior?.isolated;
+    if (!prior) {
+      try {
+        recovery = draft.read();
+        if (recovery) {
+          if (recovery.revision > saved.revision) throw Error('unexpected_revision');
+          pending = Backup.parse(JSON.stringify(recovery.study), bank);
+        }
+      } catch {
+        draft.quarantine();
+        isolated = true;
+      }
+    }
+    account = { ...profile, draft, isolated, space:Account.space(personal,showSync), revision: saved.revision, pending: null, flushing: null, error: false, stale: false,
       migrating: false, migrationStatus: prior?.migrationStatus };
     auth = { challenge: '', status: '', busy: false };
     setState(Core.normalizeState(saved.study, bank));
+    if (pending) {
+      account.revision = recovery.revision;
+      account.pending = pending;
+      setState(pending);
+      await flushAccount(account);
+      if (!account || account.id !== profile.id) return;
+    }
     if (!prior) { selected = null; resultId = null; backupStatus = null; }
 
     render();
@@ -644,16 +792,18 @@
 
   async function refreshAccount() {
     const prior = account;
-    if (prior?.migrating) return;
+    if (prior?.migrating || prior?.leaving) return;
     try {
       if(prior?.space.busy) await prior.space.flush();
-      if(prior?.space.busy) return;
+      if(prior?.space.busy) { await checkSession(); return; }
       if (prior?.pending || prior?.flushing) await flushAccount(prior);
       if (prior?.pending || account !== prior) return;
       const profile = await Account.request('/api/session');
+      if (prior && profile.id !== prior.id) return leaveAccount(prior,true);
       if (account === prior) await openAccount(profile, prior);
     } catch (error) {
       if (account !== prior) return;
+      if (prior && error.status===401) return leaveAccount(prior,true);
       if (prior) { prior.error = true; showSync(); }
       else if (error.status !== 401) { auth.status = 'accountLoadFailed'; if (route() === 'account') render(); }
     }
@@ -661,24 +811,26 @@
 
   async function signOut() {
     const prior = account;
-    if (!prior || prior.migrating) return;
-    await flushAccount(prior);
-    await prior.space.flush();
-    if ((prior.pending || prior.space.busy) && !await confirmAction('accountSignout', 'accountSignoutUnsaved', 'accountSignout')) return;
+    if (!prior || prior.migrating || prior.leaving) return;
+    prior.leaving=true;
+    main.inert=true;
     try {
-      await Account.request('/api/logout', {}, prior.id);
-    } catch (error) {
-      if (error.status !== 409) { announce(t('accountFailed')); return; }
+      await Promise.all([flushAccount(prior),prior.space.flush()]);
+      if (account !== prior) return;
+      if ((prior.pending || prior.space.busy) && !await confirmAction('accountSignout','accountSignoutUnsaved','accountSignout')) return;
+      try {
+        await Account.request('/api/logout', {}, prior.id);
+      } catch (error) {
+        if(error.status===409) return leaveAccount(prior,true);
+        announce(t('accountFailed')); return;
+      }
+      prior.draft.clear();
+      leaveAccount(prior,false);
+      sessionChannel?.postMessage('changed');
+    } finally {
+      prior.leaving=false;
+      main.inert=false;
     }
-    if (account !== prior) return;
-    cancelAiRequest();
-    account = null;
-    setState(loadState());
-    selected = null;
-    resultId = null;
-    backupStatus = null;
-
-    render();
   }
 
   async function migrateGuestAnswers() {
@@ -1517,6 +1669,14 @@
       if (!accountEnabled || account || auth.busy) return;
       const form = new FormData(event.target);
       const contact = form.get('contact')?.trim();
+      if(quickDemo && auth.challenge){
+        const code=String(form.get('code')||'').normalize('NFKC').trim();
+        if(!/^\d{6}$/.test(code)){
+          document.getElementById('account-login-status').textContent=t('needDigits');
+          event.target.elements.namedItem('code').focus();return;
+        }
+        form.set('code',code);
+      }
       const method = contact ? (privateEmail ? 'email' : Account.demoMethod(contact)) : null;
       if (!auth.challenge && !method) {
         auth.status = 'accountDemoRequired';
@@ -1533,17 +1693,19 @@
         if (auth.challenge) {
           const profile = await Account.request('/api/verify-code', { challenge: auth.challenge, code: form.get('code') });
           auth.challenge = '';
+          sessionChannel?.postMessage('changed');
           try { await openAccount(profile); }
           catch (_) { auth.status = 'accountLoadFailed'; }
         } else {
           const { challenge } = await Account.request('/api/request-code', {
-            method, contact, invite: form.get('invite').trim()
+            method, contact, invite: quickDemo?'':form.get('invite').trim()
           });
           auth.challenge = challenge;
-          auth.status = 'accountSent';
+          auth.contact=contact; auth.status=quickDemo?'':'accountSent';
         }
       } catch (error) {
         if (error.status === 429) auth.status = 'accountRate';
+        else if(error.message==='demo_unavailable') auth.status='demoBlocked';
         else if (error.message === 'test_identity_required') auth.status = 'accountDemoRequired';
         else if (error.message === 'invalid_code') auth.status = 'accountInvalidCode';
         else auth.status = 'accountConnection';
@@ -1583,6 +1745,13 @@
     if (!target || target.disabled) return;
     const action = target.dataset.action;
     try {
+      if(action==='profile-edit' && account){
+        const form=document.getElementById('profile-form');
+        form.hidden=!form.hidden;
+        target.setAttribute('aria-expanded',String(!form.hidden));
+        if(!form.hidden)form.elements.namedItem('nickname').focus();
+        return;
+      }
       if (action === 'account-demo-phone' || action === 'account-demo-email') {
         if (auth.busy) return;
         const contact = target.form.elements.namedItem('contact');
@@ -1593,6 +1762,19 @@
         target.form.elements.namedItem('invite').focus();
         return;
       }
+      if(action==='demo-resend' && quickDemo && auth.challenge && !auth.busy){
+        auth.busy=true;
+        const form=target.form;
+        form.querySelectorAll('button').forEach(b=>b.disabled=true);
+        try {
+          const contact=auth.contact;
+          const result=await Account.request('/api/request-code',{contact,method:Account.demoMethod(contact),invite:''});
+          auth.challenge=result.challenge;auth.status='newCodeReady';
+        }catch(error){auth.status=error.status===429?'accountRate':'accountConnection';}
+        finally{auth.busy=false;if(route()==='account'){render();main.querySelector('[name=code]')?.focus();}}
+        return;
+      }
+      if (auth.busy && action==='account-restart') return;
       if (action === 'account-restart') { auth = { challenge: '', status: '', busy: false }; render(); main.querySelector('input')?.focus(); }
       if(['copy-words','space-export','space-reload','logout-others'].includes(action)) await personalAction(action);
       if (action === 'account-sync') await refreshAccount();
@@ -1828,7 +2010,20 @@
   });
   render();
   if (accountEnabled) {
-    void refreshAccount();
+    if (sessionChannel) sessionChannel.onmessage = checkSession;
+    window.addEventListener('focus',checkSession);
+    window.addEventListener('pageshow',e=>{if(e.persisted) void checkSession();});
+    // Don't accept guest edits while a signed-in session is being restored.
+    const restoring = document.getElementById('storage-notice');
+    restoring.textContent = chooseLang('正在恢复登录状态…','Restoring sign-in…');
+    restoring.hidden = false;
+    document.body.inert = true;
+    main.setAttribute('aria-busy','true');
+    void refreshAccount().finally(()=>{
+      document.body.inert = false;
+      main.removeAttribute('aria-busy');
+      updateStorageNotice();
+    });
     window.addEventListener('online', () => { if (account?.pending) void flushAccount(account);void account?.space.flush(); });
     window.addEventListener('beforeunload', event => {
       if (!account?.pending && !account?.flushing && !account?.space.busy) return;

@@ -24,6 +24,34 @@
     return value;
   }
 
+  // A tab can recover pending practice only after the server confirms its owner.
+  function practiceDraft(owner) {
+    const key = 'eachveya.pending.v1.' + owner;
+    return {
+      save(revision, study) {
+        try {
+          sessionStorage.setItem(key, JSON.stringify({owner, revision, study}));
+          return true;
+        } catch { return false; }
+      },
+      read() {
+        let raw;
+        try { raw = sessionStorage.getItem(key); } catch { return null; }
+        if (!raw) return null;
+        const draft = JSON.parse(raw);
+        if (draft.owner !== owner || !Number.isSafeInteger(draft.revision) || draft.revision < 0 || !draft.study)
+          throw Error('invalid_draft');
+        return draft;
+      },
+      quarantine() {
+        const raw=sessionStorage.getItem(key);
+        if (raw !== null) sessionStorage.setItem(key+'.isolated.'+Date.now(),raw);
+        sessionStorage.removeItem(key);
+      },
+      clear() { try { sessionStorage.removeItem(key); } catch { /* storage disabled */ } }
+    };
+  }
+
   // Never persist account data under the guest storage key.
   function space(initial,onChange) {
     let {owner,revision,value,changed}=initial;
@@ -37,7 +65,7 @@
         while(dirty()){
           const payload=value;
           const response=await request('/api/space',{revision,value:payload},owner);
-          if(response.owner!==owner || response.revision<revision) throw Error('account_changed');
+          if(response.owner!==owner || !Number.isSafeInteger(response.revision) || response.revision<revision) throw Error('account_changed');
           last=JSON.stringify(payload);
           revision=response.revision;
           changed=response.changed;
@@ -63,5 +91,5 @@
   }
 
 
-  globalThis.EachVeyaAccount = { space, enabled, demoContacts, demoMethod, request };
+  globalThis.EachVeyaAccount = { practiceDraft, space, enabled, demoContacts, demoMethod, request };
 })();

@@ -5,15 +5,25 @@
   const chinese = () => document.documentElement.lang.startsWith('zh');
   const button = document.getElementById('install-app');
   const help = document.getElementById('install-help');
-  let offer;
+  let offer, installed=false;
+  function instructions() {
+    const ua = navigator.userAgent;
+    const zh = chinese();
+    if (/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints>1))
+      return zh ? '用 Safari 打开本站，轻点「分享」→「添加到主屏幕」→「添加」。' : 'Open in Safari. Tap Share → Add to Home Screen → Add.';
+    if (/Android/.test(ua))
+      return zh ? '用 Chrome 打开本站，点右上角 ⋮，选择「安装应用」或「添加到主屏幕」。' : 'Open in Chrome. Tap ⋮ → Install app or Add to Home screen.';
+    if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Edg|Firefox/.test(ua))
+      return zh ? '在支持的 Safari 版本中，选择「文件」→「添加到程序坞」。' : 'In supported Safari versions, choose File → Add to Dock.';
+    return zh ? '在电脑上用 Chrome 或 Edge 打开本站，在浏览器菜单中选择「将网页安装为应用」或「安装」。' : 'In Chrome or Edge, open the browser menu and choose Install page as app or Install.';
+  }
   function update() {
-    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const standalone = installed || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     button.hidden = Boolean(standalone);
     if (standalone) help.hidden = true;
     button.textContent = chinese() ? '安装 EachVeya' : 'Install EachVeya';
-    help.textContent = chinese()
-      ? '电脑 Chrome 或 Edge 可在浏览器菜单中安装应用。Mac 的 Safari 可在「文件」中选择「添加到程序坞」。iPhone 或 iPad 请在 Safari 的分享菜单选择「添加到主屏幕」。Android 请在浏览器菜单选择安装应用或添加到主屏幕。'
-      : 'On desktop Chrome or Edge, install the app from the browser menu. In Safari on Mac, choose File → Add to Dock. On iPhone or iPad, choose Share → Add to Home Screen in Safari. On Android, use Install app or Add to Home screen in the browser menu.';
+    help.textContent = instructions();
+    button.setAttribute('aria-expanded', String(!help.hidden));
   }
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
@@ -21,7 +31,8 @@
   });
   window.addEventListener('appinstalled', () => {
     offer = null;
-    help.hidden = button.hidden = true;
+    installed=true;
+    update();
   });
   button.addEventListener('click', async () => {
     if (offer) {
