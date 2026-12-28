@@ -63,7 +63,7 @@
   const LEGACY_STORAGE_KEYS = [9, 8, 7, 6, 5, 4, 3, 2, 1].map(version => `${storagePrefix}.v${version}`);
   const STORAGE_KEY = `${storagePrefix}.v${Core.VERSION}`;
   const Art = globalThis.EachVeyaVisuals;
-  const renderWords = !accountEnabled && globalThis.EachVeyaWords?.setup(main, storagePrefix + '.words.v1', escapeHtml, Core.localDate);
+  const renderWords = globalThis.EachVeyaWords?.setup(main, storagePrefix + '.words.v1', escapeHtml, Core.localDate,()=>account?.space||null);
   const copy = {
     words: ['背单词','Vocabulary'],
     pickHint: ['选一科，系统自动组题','Choose a subject for a mixed round'],
@@ -263,6 +263,7 @@
     accountGuestError: ['导入结果暂时无法确认。原游客记录仍在，可以重试。', 'The import could not be confirmed. The guest records are still available. You can retry.'],
     accountGuestConflict: ['有一组练习与账号里的记录冲突。账号和游客记录均已保留。', 'One practice set conflicts with records in this account. Both copies were kept.'],
     accountSync: ['刷新或重试同步', 'Refresh or retry sync'], accountSyncing: ['正在同步…', 'Syncing…'], accountSaved: ['已同步到本机测试后台', 'Synced to the local test server'],
+    spaceProblem:['资料或背词进度未同步。请保持页面打开，在账号页重试或处理冲突。','Profile or vocabulary not synced. Keep this page open and retry or resolve conflicts under Account.'],
     accountUnsaved: ['部分改动尚未同步。请重试，或先导出备份。', 'Some changes have not synced. Retry or export a backup first.'],
     accountStale: ['其他会话已更新设置。作答已合并，请检查计划和偏好。', 'Another session changed the settings. Answers were merged. Check your plan and preferences.'],
     accountLocal: ['测试账号 · {tier}', 'Test account · {tier}'],
@@ -307,8 +308,19 @@
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
   }
+  const privateEmail=accountEnabled && document.querySelector('meta[name="eachveya-email"]')?.content==='private';
+  const emailCopy={
+    accountLogin:['邮箱登录','Email sign-in'],accountSubtitle:['仅限已获准参加的用户。首次登录需要邀请码。','Approved learners only. An invitation is required on first use.'],
+    accountContact:['邮箱','Email'],accountSend:['发送验证码','Send code'],accountDemoRequired:['请检查获准使用的邮箱地址。','Check your approved email address.'],
+    accountSent:['请查看邮箱。验证码 5 分钟内有效。未收到请核对邮箱与邀请码。','Check your inbox. Codes expire in five minutes. Check your address and invitation if no message arrives.'],
+    accountInvalidCode:['验证码无效或过期，请重新获取。','Invalid or expired code. Request a new one.'],
+    accountConnection:['暂时无法连接，请稍后重试。','Connection unavailable. Try again.'],
+    accountSaved:['已同步到账号','Synced to account'],accountLocal:['账号 · {tier}','Account · {tier}'],
+    accountImport:['合并到账号？','Merge into account?'],accountImportInfo:['请确认备份属于你自己。','Only import your own backup.'],
+    previewVersion:['邀请内测','Private beta']
+  };
   function t(key, values = {}) {
-    let text = copy[key][state.language === 'en' ? 1 : 0];
+    let text = ((privateEmail && emailCopy[key]) || copy[key])[state.language === 'en' ? 1 : 0];
     for (const [name, value] of Object.entries(values)) text = text.replaceAll(`{${name}}`, String(value));
     return escapeHtml(text);
   }
@@ -372,7 +384,7 @@
   function updateStorageNotice() {
     const notice = document.getElementById('storage-notice');
     if (!notice) return;
-    const message = (account ? (account.error ? 'accountUnsaved' : '') : storageIssue)
+    const message = (account ? (account.space.issue ? 'spaceProblem' : account.error ? 'accountUnsaved' : '') : storageIssue)
       || (state.unavailable ? 'storagePendingCatalog' : '');
     notice.hidden = !message;
     notice.innerHTML = message ? t(message) : '';
@@ -409,7 +421,7 @@
     const parent = ({ words: 'practice', result: 'practice', coach: 'mistakes', report: 'records' })[page] || page;
     navigation.innerHTML = ['home','practice','plan','mistakes','records'].map(id => `<a class="nav-link ${parent === id ? 'active' : ''}" href="#${id}" ${page === id ? 'aria-current="page"' : ''}><span class="nav-icon" aria-hidden="true">${Art.icon(id)}</span><span>${t(id)}</span>${id === 'mistakes' && count ? `<span class="nav-count">${count}</span>` : ''}</a>`).join('');
     document.getElementById('local-label').innerHTML = account ? t('accountLocal', { tier: copy[account.tier === 'plus' ? 'accountPlus' : 'accountFree'][chinese ? 0 : 1] }) : t('local');
-    if (accountEnabled) document.querySelector('.version').innerHTML = t('previewVersion');
+    if (accountEnabled) document.querySelector('.version').innerHTML = t('previewVersion')+' · 2.46';
     const accountLink = document.getElementById('account-link');
     accountLink.hidden = !accountEnabled;
     accountLink.innerHTML = t(account ? 'account' : 'accountLogin');
@@ -437,19 +449,90 @@
         (subject==='math'?renderAiPanel():Science.subjects.includes(subject)?renderSciencePanel():'');
     }
     if (page === 'report') main.innerHTML = study.renderReport(state, questions, reportDays);
-    if (page === 'account') main.innerHTML = renderAccount();
+    if (page === 'account') {main.innerHTML = renderAccount();personalStatus();}
     for (const select of main.querySelectorAll('select[data-value]')) select.value = select.dataset.value;
     syncQuestionClock();
     updateStorageNotice();
   }
 
+  const chooseLang=(zh,en)=>state.language==='zh'?zh:en;
+  const icons=['🌱','🪐','🐳','🦊','🚀'];
+  function personalPanel(){
+    const {nickname,avatar,words}=account.space.value;
+    let hasGuest=false;
+    try {hasGuest=!words && !!localStorage.getItem(storagePrefix+'.words.v1');} catch {}
+    return `<section class="panel configuration">
+      <h2 id="learner-name">${icons[avatar]} ${escapeHtml(nickname||chooseLang('学习者','Learner'))} · ${escapeHtml(account.id.slice(0,6))}</h2>
+      <p>${chooseLang('累计作答','Answers')} ${Core.reportableAttempts(state).length} · ${chooseLang('已练单词','Words practised')} ${Object.keys(words?.progress||{}).length}</p>
+      <div class="inline-actions"><a href="#words">${t('words')}</a> · <a href="#records">${t('records')}</a></div>
+      <details><summary>${chooseLang('编辑头像和昵称','Edit avatar and nickname')}</summary>
+      <form id="profile-form">
+      <label class="field">${chooseLang('昵称（请勿使用真实姓名）','Nickname (avoid your real name)')}<input name="nickname" maxlength="20" value="${escapeHtml(nickname)}" autocomplete="off"></label>
+      <label class="field">${chooseLang('头像','Avatar')}<select name="avatar">${icons.map((icon,i)=>`<option value="${i}" ${i===avatar?'selected':''}>${icon}</option>`).join('')}</select></label>
+      <button class="button">${chooseLang('保存资料','Save profile')}</button><p role="alert" id="profile-error"></p></form></details>
+      ${hasGuest?button(chooseLang('复制本浏览器的游客词书','Copy guest vocabulary'),'copy-words','secondary'):''}
+      <p id="space-time"></p>
+      <div id="space-conflict" hidden>
+        <p>${chooseLang('本页的词书或昵称未保存。可以先下载本页副本，再加载服务器版本。副本含个人资料，请妥善保管。','Unsaved changes. Save a private copy before reloading from the server.')}</p>
+        ${button(chooseLang('下载本页副本','Download local copy'),'space-export','secondary')}
+        ${button(chooseLang('加载服务器版本','Load server version'),'space-reload','secondary')}
+      </div>
+      ${button(chooseLang('退出其他设备','Sign out other devices'),'logout-others','secondary')}
+      <p role="status" id="devices-status"></p>
+    </section>`;
+  }
+  function personalStatus(){
+    if(!account) return;
+    const {changed,issue}=account.space;
+    const stamp=document.getElementById('space-time');
+    if(stamp) stamp.textContent=changed ? chooseLang('资料与词书最近保存于 ','Profile and vocabulary saved ')+new Date(changed).toLocaleString(locale()) : '';
+    const warning=document.getElementById('space-conflict');
+    if(warning) warning.hidden=!issue;
+  }
+  async function personalAction(action){
+    const owner=account;
+    if(!owner) return;
+    if(action==='copy-words' && !owner.space.value.words && confirm(chooseLang('请确认游客词书及背词记录属于你。复制到当前账号后，游客原件仍保留。','Copy only your own guest word books and progress. The guest copy stays on this device.'))){
+      const el=document.getElementById('devices-status');
+      try {
+        const words=JSON.parse(localStorage.getItem(storagePrefix+'.words.v1'));
+        if(!words || owner.space.busy || account!==owner) throw Error();
+        const saved=await Account.request('/api/space',{revision:owner.space.revision,value:{...owner.space.value,words}},owner.id);
+        if(account===owner && saved.owner===owner.id && !owner.space.busy && owner.space.revision<saved.revision){
+          owner.space=Account.space(saved,showSync);render();
+        }
+      }catch{el.textContent=chooseLang('无法确认复制结果。原件仍保留，请刷新同步后检查。','Copy unconfirmed. Refresh sync and check. The original remains.');}
+    }
+    if(action==='space-export'){
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(new Blob([JSON.stringify(owner.space.value)],{type:'application/json'}));
+      link.download='EachVeya-private.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+    }
+    if(action==='space-reload' && owner.space.issue && confirm(chooseLang('放弃本页未同步的词书与资料改动，加载服务器版本？','Discard unsynced profile and vocabulary changes and load the server copy?'))){
+      try {
+        const result=await Account.request('/api/space',undefined,owner.id);
+        if(account===owner && result.owner===owner.id && owner.space.issue){
+          owner.space=Account.space(result,showSync);render();
+        }
+      } catch {announce(t('accountConnection'));}
+    }
+    if(action==='logout-others' && confirm(chooseLang('其他设备将需要重新登录，未同步的改动可能丢失。继续？','Other devices will need to sign in again. Unsynced edits may be lost. Continue?'))){
+      const el=document.getElementById('devices-status');
+      try{await Account.request('/api/logout-others',{},owner.id);el.textContent=chooseLang('其他设备已退出','Other sessions signed out');}
+      catch{el.textContent=t('accountFailed');}
+    }
+  }
+
+
   function syncMessage() {
+    if(account.space.issue) return 'spaceProblem';
     if (account.error) return 'accountUnsaved';
-    if (account.pending || account.flushing) return 'accountSyncing';
+    if (account.pending || account.flushing || account.space.busy) return 'accountSyncing';
     return account.stale ? 'accountStale' : 'accountSaved';
   }
 
   function showSync() {
+    personalStatus();
     const element = document.getElementById('account-sync-status');
     if (account && element) element.innerHTML = t(syncMessage());
     updateStorageNotice();
@@ -464,6 +547,7 @@
       const status = account.migrationStatus;
       const disabled = account.migrating ? 'disabled' : '';
       return `${heading(t('account'), t('accountHelp'))}
+        ${personalPanel()}
         <section class="panel configuration">
           <h2>${t(account.tier === 'plus' ? 'accountPlus' : 'accountFree')}</h2>
           <p id="account-sync-status" role="status">${t(syncMessage())}</p>
@@ -484,11 +568,11 @@
         aria-describedby="account-login-status" required></label>
       <div class="inline-actions"><button type="submit" class="button" ${disabled}>${t('accountVerify')}</button>
       ${button(t('accountRestart'), 'account-restart', 'secondary', disabled)}</div>`
-      : `<div class="inline-actions">${button(t('accountDemoPhone'), 'account-demo-phone', 'secondary', disabled)}
-      ${button(t('accountDemoEmail'), 'account-demo-email', 'secondary', disabled)}</div>
-      <p id="account-demo-help" class="field-help">${t('accountDemoHelp', Account.demoContacts)}</p>
+      : `<div class="inline-actions" ${privateEmail?"hidden":""}>${privateEmail?"":button(t('accountDemoPhone'), 'account-demo-phone', 'secondary', disabled)}
+      ${privateEmail?'':button(t('accountDemoEmail'), 'account-demo-email', 'secondary', disabled)}</div>
+      <p id="account-demo-help" class="field-help">${privateEmail?'':t('accountDemoHelp', Account.demoContacts)}</p>
       <label class="field"><span>${t('accountContact')}</span>
-      <input name="contact" type="text" autocomplete="off" autocapitalize="none" maxlength="160"
+      <input name="contact" type="${privateEmail?'email':'text'}" autocomplete="off" autocapitalize="none" maxlength="160"
         aria-describedby="account-demo-help account-login-status" required></label>
       <label class="field"><span>${t('accountInvite')}</span><input name="invite" autocomplete="off" maxlength="64"></label>
       <button type="submit" class="button" ${disabled}>${t('accountSend')}</button>`;
@@ -542,11 +626,14 @@
   }
 
   async function openAccount(profile, prior = account) {
-    const saved = await Account.request('/api/history', undefined, profile.id);
+    const [saved,personal]=await Promise.all([
+      Account.request('/api/history',undefined,profile.id),Account.request('/api/space',undefined,profile.id)
+    ]);
+    if(personal.owner!==profile.id || prior?.space.busy || (prior && prior.space.revision>personal.revision)) throw Error('account_changed');
     if (account !== prior || saved.owner !== profile.id) throw new Error('account_changed');
     if (prior && (prior.pending || prior.flushing || prior.migrating || prior.id !== profile.id || saved.revision < prior.revision)) throw new Error('account_changed');
     cancelAiRequest();
-    account = { ...profile, revision: saved.revision, pending: null, flushing: null, error: false, stale: false,
+    account = { ...profile, space:Account.space(personal,showSync), revision: saved.revision, pending: null, flushing: null, error: false, stale: false,
       migrating: false, migrationStatus: prior?.migrationStatus };
     auth = { challenge: '', status: '', busy: false };
     setState(Core.normalizeState(saved.study, bank));
@@ -559,6 +646,8 @@
     const prior = account;
     if (prior?.migrating) return;
     try {
+      if(prior?.space.busy) await prior.space.flush();
+      if(prior?.space.busy) return;
       if (prior?.pending || prior?.flushing) await flushAccount(prior);
       if (prior?.pending || account !== prior) return;
       const profile = await Account.request('/api/session');
@@ -574,7 +663,8 @@
     const prior = account;
     if (!prior || prior.migrating) return;
     await flushAccount(prior);
-    if (prior.pending && !await confirmAction('accountSignout', 'accountSignoutUnsaved', 'accountSignout')) return;
+    await prior.space.flush();
+    if ((prior.pending || prior.space.busy) && !await confirmAction('accountSignout', 'accountSignoutUnsaved', 'accountSignout')) return;
     try {
       await Account.request('/api/logout', {}, prior.id);
     } catch (error) {
@@ -1411,12 +1501,23 @@
       catch (_) { render(); reportSetupError(t('error')); }
       return;
     }
+    if(event.target.id==='profile-form' && account) {
+      event.preventDefault();
+      const form=new FormData(event.target),nickname=form.get('nickname').trim(),avatar=Number(form.get('avatar'));
+      if(!/^[\p{L}\p{M}\p{N} _-]*$/u.test(nickname) || nickname.length>20) {
+        document.getElementById('profile-error').textContent=chooseLang('请用不超过 20 个字符的文字或数字。','Use up to 20 letters or numbers.');
+        return;
+      }
+      try {account.space.update({nickname,avatar});render();}
+      catch(e){document.getElementById('profile-error').textContent=e.message;}
+      return;
+    }
     if (event.target.id === 'account-form') {
       event.preventDefault();
       if (!accountEnabled || account || auth.busy) return;
       const form = new FormData(event.target);
       const contact = form.get('contact')?.trim();
-      const method = contact ? Account.demoMethod(contact) : null;
+      const method = contact ? (privateEmail ? 'email' : Account.demoMethod(contact)) : null;
       if (!auth.challenge && !method) {
         auth.status = 'accountDemoRequired';
         document.getElementById('account-login-status').innerHTML = t(auth.status);
@@ -1493,6 +1594,7 @@
         return;
       }
       if (action === 'account-restart') { auth = { challenge: '', status: '', busy: false }; render(); main.querySelector('input')?.focus(); }
+      if(['copy-words','space-export','space-reload','logout-others'].includes(action)) await personalAction(action);
       if (action === 'account-sync') await refreshAccount();
       if (action === 'account-logout') await signOut();
       if (action === 'account-migrate') await migrateGuestAnswers();
@@ -1727,9 +1829,9 @@
   render();
   if (accountEnabled) {
     void refreshAccount();
-    window.addEventListener('online', () => { if (account?.pending) void flushAccount(account); });
+    window.addEventListener('online', () => { if (account?.pending) void flushAccount(account);void account?.space.flush(); });
     window.addEventListener('beforeunload', event => {
-      if (!account?.pending && !account?.flushing) return;
+      if (!account?.pending && !account?.flushing && !account?.space.busy) return;
       event.preventDefault();
       event.returnValue = true;
     });

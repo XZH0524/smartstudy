@@ -136,7 +136,9 @@ trend|趋势/趋向|a general direction of change|The graph shows an upward ___ 
     });
     return rows.length && rows.length <= 500 && rows.every(Boolean) ? rows : null;
   }
-  function setup(main, key, escape, date) {
+  function setup(main, key, escape, date, owner=()=>null) {
+    let scope=null;
+    const read=()=>scope ? (scope.value.words ? JSON.stringify(scope.value.words) : null) : localStorage.getItem(key);
     let snapshot, data, lang, draft = '';
     const tr = (zh,en) => lang === 'zh' ? zh : en;
     const btn = (action,label,primary=false) => `<button type="button" class="button ${primary?'':'secondary'}" data-word="${action}">${label}</button>`;
@@ -173,7 +175,7 @@ trend|趋势/趋向|a general direction of change|The graph shows an upward ___ 
         <textarea required name="list" rows="5" placeholder="credit,学分/信用&#10;specific,具体的"></textarea>
         <button class="button">${tr('保存词书','Save book')}</button></form></details>
         ${books[data.book]?'':btn('delete',tr('删除这本个人词书','Delete this book'))}
-        <p>${tr('先复习到期词，再学新词。词书和进度仅存在此浏览器，独立于练习备份。','Due words come first. Books and progress stay in this browser, outside practice backups.')}</p>
+        <p>${scope?tr('词书、背词位置和复习日期随账号同步。请勿填写个人信息。','Books, position and review dates sync with your account. Avoid personal information.'):tr('先复习到期词，再学新词。词书和进度仅存在此浏览器，独立于练习备份。','Due words come first. Books and progress stay in this browser, outside practice backups.')}</p>
         ${btn('reset',tr('清除背词数据','Clear vocabulary data'))}`;
     }
     function card(s) {
@@ -194,7 +196,8 @@ trend|趋势/趋向|a general direction of change|The graph shows an upward ___ 
     function render(language) {
       lang = language;
       try {
-        snapshot = localStorage.getItem(key);
+        if(scope!==owner()){ scope=owner();draft=''; }
+        snapshot = read();
         data = snapshot === null ? {book:0,custom:[],progress:{}} : JSON.parse(snapshot);
         const s = data.session;
         const content = s && !s.paused ? card(s) : (s ? btn('resume',tr('继续上次背词','Resume'),true) : '') +
@@ -207,11 +210,12 @@ trend|趋势/趋向|a general direction of change|The graph shows an upward ___ 
       }
     }
     function save() {
-      if (localStorage.getItem(key) !== snapshot) {
+      if (scope!==owner() || read() !== snapshot) {
         render(lang);
         throw Error(tr('其他页面已有更新，请重试。','Updated elsewhere. Try again.'));
       }
-      localStorage.setItem(key,JSON.stringify(data));
+      if(scope) scope.update({words:JSON.parse(JSON.stringify(data))});
+      else localStorage.setItem(key,JSON.stringify(data));
       draft = '';
       render(lang);
       main.querySelector('#word-answer input')?.focus();
@@ -306,5 +310,5 @@ trend|趋势/趋向|a general direction of change|The graph shows an upward ___ 
     });
     return render;
   }
-  globalThis.EachVeyaWords = {setup};
+  globalThis.EachVeyaWords = {setup,sizes:books.map(b=>b.length)};
 })();

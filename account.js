@@ -24,5 +24,44 @@
     return value;
   }
 
-  globalThis.EachVeyaAccount = { enabled, demoContacts, demoMethod, request };
+  // Never persist account data under the guest storage key.
+  function space(initial,onChange) {
+    let {owner,revision,value,changed}=initial;
+    let last=JSON.stringify(value), sending=null, issue='';
+    const dirty=()=>last!==JSON.stringify(value);
+    function flush(){
+      if(sending) return sending;
+      if(!dirty() || issue==='space_changed') return;
+      issue='';
+      sending=(async()=>{
+        while(dirty()){
+          const payload=value;
+          const response=await request('/api/space',{revision,value:payload},owner);
+          if(response.owner!==owner || response.revision<revision) throw Error('account_changed');
+          last=JSON.stringify(payload);
+          revision=response.revision;
+          changed=response.changed;
+        }
+      })().catch(error=>{issue=error.message;}).finally(()=>{
+        sending=null;
+        onChange();
+      });
+      onChange();
+      return sending;
+    }
+    return {
+      get revision(){return revision;},get value(){return value;},get issue(){return issue;},get changed(){return changed;},
+      get busy(){return Boolean(sending)||dirty();},flush,
+      update(changes) {
+        const next={...value,...changes};
+        if(new TextEncoder().encode(JSON.stringify(next)).length>500000) throw Error('词书容量已满 / Word book storage full');
+        value=next;
+        void flush();
+        onChange();
+      }
+    };
+  }
+
+
+  globalThis.EachVeyaAccount = { space, enabled, demoContacts, demoMethod, request };
 })();
