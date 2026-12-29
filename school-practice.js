@@ -648,7 +648,7 @@
     withAlternatives(gap("Gap 8 · consid______ · Type the whole word", "considerably", "变化幅度很大。Its initial ___ agreed with the tracking data, but the scientists remained ___ because wind conditions can vary considerably from year to year. · consid + erably", "Its initial ___ agreed with the tracking data, but the scientists remained ___ because wind conditions can vary considerably from year to year. · consid + erably"), ["erably"])
   ], "toefl", "vocabulary");
 
-  passage("cambridge-volunteer", "B2", "志愿者培训 · 词形转换", "Training Volunteers · Word formation", "Use the word in capitals to form a word that fits the gap.\n\nThe centre depends on the (1) ___ (GENEROUS) of local residents. No previous experience is (2) ___ (NECESSITY), but regular (3) ___ (ATTEND) is expected. Each new volunteer receives a short (4) ___ (INTRODUCE) to the building. A supervisor explains how to deal with visitors (5) ___ (POLITE) and what to do in an (6) ___ (EMERGENT). The first shift can be tiring, yet most people find the work deeply (7) ___ (SATISFY). Several have made several lasting (8) ___ (FRIEND) through the project.", [
+  passage("cambridge-volunteer", "B2", "志愿者培训 · 词形转换", "Training Volunteers · Word formation", "Use the word in capitals to form a word that fits the gap.\n\nThe centre depends on the (1) ___ (GENEROUS) of local residents. No previous experience is (2) ___ (NECESSITY), but regular (3) ___ (ATTEND) is expected. Each new volunteer receives a short (4) ___ (INTRODUCE) to the building. A supervisor explains how to deal with visitors (5) ___ (POLITE) and what to do in an (6) ___ (EMERGENT). The first shift can be tiring, yet most people find the work deeply (7) ___ (SATISFY). Many volunteers have made lasting (8) ___ (FRIEND) through the project.", [
     gap("Gap 1 · GENEROUS · Change the word form", "generosity", "名词表示慷慨。generous → generosity · The centre depends on the generosity of local residents.", "generous → generosity · The centre depends on the generosity of local residents."),
     gap("Gap 2 · NECESSITY · Change the word form", "necessary", "形容词作表语。necessity → necessary · No previous experience is necessary, but regular ___ is expected.", "necessity → necessary · No previous experience is necessary, but regular ___ is expected."),
     gap("Gap 3 · ATTEND · Change the word form", "attendance", "出勤这一抽象名词。attend → attendance · No previous experience is ___, but regular attendance is expected.", "attend → attendance · No previous experience is ___, but regular attendance is expected."),
@@ -656,7 +656,7 @@
     gap("Gap 5 · POLITE · Change the word form", "politely", "副词修饰待人方式。polite → politely · A supervisor explains how to deal with visitors politely and what to do in an ___.", "polite → politely · A supervisor explains how to deal with visitors politely and what to do in an ___."),
     gap("Gap 6 · EMERGENT · Change the word form", "emergency", "紧急情况用单数名词。emergent → emergency · A supervisor explains how to deal with visitors ___ and what to do in an emergency.", "emergent → emergency · A supervisor explains how to deal with visitors ___ and what to do in an emergency."),
     gap("Gap 7 · SATISFY · Change the word form", "satisfying", "工作令人满意用现在分词形容词。satisfy → satisfying · The first shift can be tiring, yet most people find the work deeply satisfying.", "satisfy → satisfying · The first shift can be tiring, yet most people find the work deeply satisfying."),
-    gap("Gap 8 · FRIEND · Change the word form", "friendships", "多段友谊用复数名词。friend → friendships · Several have made several lasting friendships through the project.", "friend → friendships · Several have made several lasting friendships through the project.")
+    withAlternatives(gap("Gap 8 · FRIEND · Change the word form", "friendships", "make friends 指结交朋友，make friendships 指建立友谊。这里两种复数名词都成立。", "The plural noun can describe the people (friends) or the relationships (friendships)."), ["friends"])
   ], "cambridge", "vocabulary");
 
   passage("cambridge-festival", "B2", "电影节筹备 · 词形转换", "A Film Festival · Word formation", "Use the word in capitals to form a word that fits the gap.\n\nThe festival began as a small (1) ___ (GATHER) of film students. Its growing (2) ___ (POPULAR) soon forced the organisers to find a larger venue. This year the (3) ___ (SELECT) committee received over a hundred films. Each entry was judged (4) ___ (INDEPENDENT) by two reviewers. The opening film was an (5) ___ (ADAPT) of a novel, notable for its (6) ___ (IMAGINE) use of colour. Despite a brief technical (7) ___ (FAIL), the evening was a great (8) ___ (SUCCEED).", [
@@ -703,12 +703,12 @@
     gap("Gap 8 · TRANSPARENT · Change the word form", "transparency", "透明度用名词。transparent → transparency · The revised figures were ___ with the original argument, but the incident highlighted the need for greater transparency.", "transparent → transparency · The revised figures were ___ with the original argument, but the incident highlighted the need for greater transparency.")
   ], "cambridge", "vocabulary");
 
-  passage("cambridge-theatre", "C1", "舞台设计 · 词形转换", "Stage Design · Word formation", "Use the word in capitals to form a word that fits the gap.\n\nThe (1) ___ (SIMPLE) of the set was deliberate. Its designer wanted to avoid a single (2) ___ (DISTRACT) from the dialogue. A single chair was the only easily (3) ___ (RECOGNISE) piece of furniture. Changes in lighting created the (4) ___ (ILLUDE) of movement, while the actors remained (5) ___ (MOTION) without moving a muscle. The effect was (6) ___ (SURPRISING) powerful. Several critics praised the (7) ___ (ORIGINAL) of the production and the remarkable (8) ___ (PRECISE) of the performers.", [
+  passage("cambridge-theatre", "C1", "舞台设计 · 词形转换", "Stage Design · Word formation", "Use the word in capitals to form a word that fits the gap.\n\nThe (1) ___ (SIMPLE) of the set was deliberate. Its designer wanted to avoid a single (2) ___ (DISTRACT) from the dialogue. A single chair was the only easily (3) ___ (RECOGNISE) piece of furniture. Changes in lighting created the (4) ___ (ILLUDE) of movement, while the actors remained (5) ___ (MOTION) throughout the scene. The effect was (6) ___ (SURPRISING) powerful. Several critics praised the (7) ___ (ORIGINAL) of the production and the remarkable (8) ___ (PRECISE) of the performers.", [
     gap("Gap 1 · SIMPLE · Change the word form", "simplicity", "简洁性用名词。simple → simplicity · The simplicity of the set was deliberate.", "simple → simplicity · The simplicity of the set was deliberate."),
     gap("Gap 2 · DISTRACT · Change the word form", "distraction", "分散注意力的事物。distract → distraction · Its designer wanted to avoid a single distraction from the dialogue.", "distract → distraction · Its designer wanted to avoid a single distraction from the dialogue."),
     withAlternatives(gap("Gap 3 · RECOGNISE · Change the word form", "recognisable", "可辨认的用形容词。recognise → recognisable · A single chair was the only easily recognisable piece of furniture.", "recognise → recognisable · A single chair was the only easily recognisable piece of furniture."), ["recognizable"]),
     gap("Gap 4 · ILLUDE · Change the word form", "illusion", "错觉用名词。illude → illusion · Changes in lighting created the illusion of movement, while the actors remained ___ without moving a muscle.", "illude → illusion · Changes in lighting created the illusion of movement, while the actors remained ___ without moving a muscle."),
-    gap("Gap 5 · MOTION · Change the word form", "motionless", "一动不动用否定后缀。motion → motionless · Changes in lighting created the ___ of movement, while the actors remained motionless without moving a muscle.", "motion → motionless · Changes in lighting created the ___ of movement, while the actors remained motionless without moving a muscle."),
+    gap("Gap 5 · MOTION · Change the word form", "motionless", "灯光造成移动的错觉，演员本身静止。remain 后接形容词，给 motion 加上表示缺少的后缀 -less。", "The movement is an illusion produced by light. Remained takes an adjective here. Add -less to motion to describe the actors.") ,
     gap("Gap 6 · SURPRISING · Change the word form", "surprisingly", "副词修饰强有力。surprising → surprisingly · The effect was surprisingly powerful.", "surprising → surprisingly · The effect was surprisingly powerful."),
     gap("Gap 7 · ORIGINAL · Change the word form", "originality", "独创性用名词。original → originality · Several critics praised the originality of the production and the remarkable ___ of the performers.", "original → originality · Several critics praised the originality of the production and the remarkable ___ of the performers."),
     gap("Gap 8 · PRECISE · Change the word form", "precision", "精确性用名词。precise → precision · Several critics praised the ___ of the production and the remarkable precision of the performers.", "precise → precision · Several critics praised the ___ of the production and the remarkable precision of the performers.")
@@ -736,15 +736,15 @@
     withAlternatives(gap("Gap 8 · One word", "if", "固定结构或语境搭配 “even if”。", "even if"), ["though","when"])
   ], "cambridge", "grammar");
 
-  passage("cambridge-market", "B2", "集市经营 · 开放填空", "Market Day · Open cloze", "Use one word in each gap.\n\nIt was not (1) ___ I helped at a market that I realised how much work was involved. Apart (2) ___ setting up the stall, we had to keep track (3) ___ every sale. Hardly had we finished arranging the fruit (4) ___ the first customers arrived. Some wanted to know (5) ___ or not the apples were local. Others were interested (6) ___ buying whole boxes. By midday we had sold twice (7) ___ many pears as apples and had very (8) ___ pears left.", [
-    gap("Gap 1 · One word", "until", "固定结构或语境搭配 “not until”。", "not until"),
+  passage("cambridge-market", "B2", "集市经营 · 开放填空", "Market Day · Open cloze", "Use one word in each gap.\n\nIt was not (1) ___ I helped at a market that I realised how much work was involved. Apart (2) ___ setting up the stall, we had to keep track (3) ___ every sale. Hardly had we finished arranging the fruit (4) ___ the first customers arrived. Some wanted to know (5) ___ or not the apples were local. Others were interested (6) ___ buying whole boxes. By midday we had sold twice (7) ___ many pears as apples and had very (8) ___ pears left. Only three remained from the original crate of eighty.", [
+    withAlternatives(gap("Gap 1 · One word", "until", "not until 表示直到那时才发生，till 也可用。", "Not until marks the point when the speaker realised this. Till also fits."), ["till"]),
     gap("Gap 2 · One word", "from", "固定结构或语境搭配 “apart from”。", "apart from"),
     gap("Gap 3 · One word", "of", "固定结构或语境搭配 “keep track of”。", "keep track of"),
     gap("Gap 4 · One word", "when", "固定结构或语境搭配 “hardly had … when”。", "hardly had … when"),
     gap("Gap 5 · One word", "whether", "固定结构或语境搭配 “whether or not”。", "whether or not"),
     gap("Gap 6 · One word", "in", "固定结构或语境搭配 “interested in”。", "interested in"),
     gap("Gap 7 · One word", "as", "固定结构或语境搭配 “twice as many … as”。", "twice as many … as"),
-    gap("Gap 8 · One word", "few", "固定结构或语境搭配 “very few + plural noun”。", "very few + plural noun")
+    gap("Gap 8 · One word", "few", "80 个梨只剩 3 个，表示数量很少。pears 是可数名词复数，使用 few。", "Only three of eighty remained. Use few for a small number of countable objects.")
   ], "cambridge", "grammar");
 
   passage("cambridge-underground", "B2", "地下车站 · 开放填空", "Below the City · Open cloze", "Use one word in each gap.\n\nThe station is well worth (1) ___ visit, even for those (2) ___ have no intention of catching a train. Its walls are covered (3) ___ tiles, each of (4) ___ depicts a local landmark. Not (5) ___ do the pictures brighten the platforms, but they also help passengers find their way. The designers paid particular attention (6) ___ the exits so (7) ___ visitors could recognise them from a distance. The project took less time (8) ___ anyone had predicted.", [
@@ -868,6 +868,34 @@
     questions.push({id:'toefl-context-'+(i+1),subject:'english',exam:'toefl',track:'cefr',focusOnly:true,
       topic:'vocabulary',level:[4,5,8,9,10,11,12,15].includes(i)?'B1':'B2',skill:'application',
       ...gap('Complete the word. Type the entire word.\n'+body,word,zh+'。',reason+'.')});
+  });
+
+  // Single gaps for short rounds. Keep longer passages intact in extended practice.
+  const shortCambridge = [
+    ['Despite the rain, the match went ahead as ___ (PLAN).','planned','as planned 表示按原计划进行，省略了 it had been。','Use the past participle in the reduced clause as it had been planned.'],
+    ['The new timetable has made a noticeable ___ (DIFFER) to journey times.','difference','noticeable 修饰名词，make a difference to 表示对某事有影响。','An adjective after the article a requires a singular noun. The expression is make a difference to.'],
+    ['The two accounts were so ___ (CONTRADICT) that neither could be trusted.','contradictory','两个说法彼此矛盾，so 后用形容词。','After so, use the adjective meaning inconsistent with each other.'],
+    ['The judges do not know the ___ (IDENTIFY) of the author of each entry.','identity','此处需要表示作者身份的名词。','The noun names who the author is, rather than the process of identifying them.'],
+    ['The charity relies on the ___ (GENEROUS) of its supporters.','generosity','the 与 of 之间需要表示慷慨这一品质的名词。','The frame the … of calls for a noun naming a quality.'],
+    ['A week-long road ___ (CLOSE) forced drivers to take a detour.','closure','road closure 指道路封闭这一事件，a 后接单数名词。','Use the singular noun for an event that shuts a road to traffic.'],
+    ['The lid must be fitted ___ (SECURE) before the parcel is sent.','securely','用副词说明盖子必须如何固定。','Modify fitted with an adverb describing how firmly the lid is attached.'],
+    ['Neither estimate was remotely ___ (RELY), so we repeated the survey.','reliable','remotely 修饰形容词，语境要求表示可信。','Use the adjective meaning worthy of trust. Neither already supplies the negative.'],
+    ['The decision was met with widespread ___ (APPROVE) from residents, who voted unanimously against it.','disapproval','反对票说明态度是否定的，使用带否定前缀的名词。','The vote against the decision signals a negative noun. Add dis- to approval.'],
+    ['With no map and no signal, it was virtually ___ (POSSIBLE) to locate the cabin.','impossible','缺少地图和信号使寻找木屋几乎不可能。','The two obstacles point to a negative adjective. Use im- before p.'],
+    ['The long interruption made it hard to maintain ___ (CONTINUOUS) between the two episodes.','continuity','maintain 后接名词，表示两集之间的连贯性。','Use the noun for an unbroken connection between the episodes.'],
+    ['The committee insisted on an independent ___ (ASSESS) of the risks.','assessment','an independent 后需要可数名词单数，表示评估。','The article an requires a singular noun. Add -ment to assess.'],
+    ['Under no circumstances ___ visitors allowed to enter this room alone. Use the present simple.','are','否定短语置于句首需倒装，复数主语 visitors 搭配 are。','Move the plural present form of be before visitors after the negative opening.'],
+    ['The guide stopped so ___ everyone could hear the announcement.','that','so that 引导目的状语从句。','Complete so that to introduce the purpose of stopping.'],
+    ['No sooner had the doors opened ___ the seats began to fill.','than','句首 no sooner 与 than 搭配。','No sooner pairs with than to link events in quick succession.'],
+    ['It was the first time I ___ ever seen snow, and I still remember that morning. Use the past perfect.','had','过去的参照点之前的经历用过去完成时，结构为 had 加过去分词。','The landmark is in the past. The past perfect requires had before the participle seen.']
+  ];
+  shortCambridge.forEach(([sentence,answer,zh,en],i)=>{
+    const form=i<12;
+    const instruction=form?'Change the word in capitals to complete the sentence.':'Complete the sentence with one word.';
+    questions.push({id:'cambridge-short-'+(form?'word-form':'clause')+'-'+(i+1),subject:'english',
+      exam:'cambridge',track:'cefr',focusOnly:true,topic:form?'vocabulary':'grammar',
+      level:[8,10,12,14].includes(i)?'C1':'B2',skill:'application',
+      ...gap(instruction+'\n'+sentence,answer,zh,en)});
   });
 
   globalThis.EachVeyaSchoolPractice = sets;

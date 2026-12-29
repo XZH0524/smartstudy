@@ -2169,6 +2169,17 @@
     await resetUi();
   });
 
+  await test('英语时态题显示限定时态，剑桥五题不再塞入整篇多空题',async()=>{
+    await resetUi();
+    for (const [id,tense] of [['fill-english-past-simple-7','past simple'],['fill-english-present-simple-3','present simple']]) {
+      await fixtureRound([id]);
+      assert(element('#question-title').textContent.includes(tense),id);
+    }
+    const round=Learning.automaticRound(Core.createState(),{subject:'english',track:'cambridge',count:5});
+    equal(round.ids.reduce((sum,id)=>sum+(byId.get(id).fields?.length||1),0),5);
+    await resetUi();
+  });
+
   await test('通用英语首轮逐题调难，五题全对先推荐 C1，失误则回退',async()=>{
     for(const good of [true,false]){
       await resetUi();await openSubject('english');change('count','5');submitForm();

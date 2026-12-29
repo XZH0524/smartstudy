@@ -401,7 +401,7 @@
     if (q.exam === 'ielts') return q.fields ? 'summary' : q.judgment ? 'judgment' : 'headings';
     if (q.exam === 'toefl') return q.fields ? 'completion' :
       ['toefl-email','toefl-studio','toefl-fieldtrip','toefl-cafe'].includes(q.schoolSet) ? 'campus' : 'academic';
-    if (q.exam === 'cambridge') return !q.fields ? 'collocation' : q.topic === 'grammar' && q.schoolSet !== 'cambridge-forms' ? 'openGap' : 'formation';
+    if (q.exam === 'cambridge') return !q.fields || q.schoolSet==='cambridge-cloze' ? 'collocation' : q.topic === 'grammar' && q.schoolSet !== 'cambridge-forms' ? 'openGap' : 'formation';
     return q.topic;
   }
 
@@ -452,6 +452,8 @@
     });
     return {level,completedAt:s.completedAt,sessionId:s.id,adaptive:true};
   }
+  // A five-item check takes five responses. Longer sets may include one intact passage per ten items.
+  function passageLimit(n) { return Math.floor(n/10); }
   function tuneNext(state, random=Math.random) {
     const s=state.active;
     if(s?.subject!=='english'||s.mode!=='diagnostic'||![5,10,20].includes(s.questionIds.length)||!s.index) return state;
@@ -465,6 +467,7 @@
     const prior=ids.slice(0,i).map(id=>byId.get(id)), seen=new Set(state.attempts.map(a=>a.questionId));
     let best=Infinity, next=ids[i];
     for(const q of Core.shuffled(checkPool(first.exam||''),random)){
+      if(q.whole && ids.filter((id,j)=>j!==i && id!==q.id && byId.get(id)?.whole).length>=passageLimit(ids.length)) continue;
       if(prior.includes(q)||!!q.fields!==!!byId.get(ids[i]).fields) continue;
       const passage=q.schoolSet||Core.readingPassage(q);
       const cost=100*Math.abs(rank(q)-target)+(seen.has(q.id)?20:0)
@@ -535,7 +538,7 @@
       const fill = Math.floor((i+1)*fillCount/n) > Math.floor(i*fillCount/n);
       let best, score = Infinity;
       for (const q of pool) {
-        if (used.has(q.id)) continue;
+        if (used.has(q.id) || (q.whole && selected.filter(p=>p.whole).length>=passageLimit(n))) continue;
         const skill = area(q);
         const material = q.schoolSet || Core.readingPassage(q);
         const taken = material ? materials.get(material) || 0 : 0;

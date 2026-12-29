@@ -201,7 +201,7 @@
     'The report arrived automatically; no one called to ask for it. We ___ the office.~didn’t need to call~needn’t have called~must have called~could have called to require',
     'The recording was safe on the server. Even so, I made another copy. I ___ it, but I did.~needn’t have copied~couldn’t have copied~didn’t copy~would never copy'
   ]);
-  group('C2','relative-range','非限制性关系从句可以用 which 指代前面整件事。that 一般不能这样放在逗号后。|A supplementary which-clause can refer to the whole preceding proposition, rather than a single noun.',[
+  group('B2','relative-range','非限制性关系从句可以用 which 指代前面整件事。that 一般不能这样放在逗号后。|A supplementary which-clause can refer to the whole preceding proposition, rather than a single noun.',[
     'The dates changed without notice, ___ caused confusion among the speakers.~which~that~what~for whom',
     'The sign was moved overnight, ___ made the morning queue harder to manage.~which~what~that~whose',
     'The data are available only in print, ___ limits comparison across years.~which~that~which it~whom'

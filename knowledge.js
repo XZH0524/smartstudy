@@ -56,8 +56,11 @@
   point('grammar','modal','情态动词','Modal verbs',/can-base|requests|deduction|modal/);
   point('grammar','determiner','限定词与数量表达','Determiners and quantity',/article|demonstrative|amount|possessive|en-g02|free-choice/);
   point('vocabulary','opposites','反义词','Antonyms',/opposites/);
-  point('vocabulary','formation','词形变化','Word formation',/word-form/);
+  point('vocabulary','formation','词形变化','Word formation',/word-form|cambridge-(volunteer|festival|repairclub|walking|reviewers|theatre)/);
   point('vocabulary','context','语境选词','Vocabulary in context',/.*/);
+  point('reading','judgment','判断与原文是否相符','Identifying claims',/^school-ielts-(?!ferry-|roofs-).*-[1-4]\b/);
+  point('reading','headings','段落主旨匹配','Matching headings',/^school-ielts-ferry-/);
+  point('reading','summary','摘要与信息填空','Summary completion',/^(school|passage)-ielts-/);
   point('reading','detail','阅读细节定位','Locating details',/reading-details|\b(detail|person|place|time)$/);
   point('reading','evidence','阅读理解与文本依据','Reading and textual evidence',/.*/);
 

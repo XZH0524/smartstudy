@@ -429,7 +429,7 @@
     const parent = ({ words: 'practice', result: 'practice', coach: 'mistakes', report: 'records' })[page] || page;
     navigation.innerHTML = ['home','practice','plan','mistakes','records'].map(id => `<a class="nav-link ${parent === id ? 'active' : ''}" href="#${id}" ${page === id ? 'aria-current="page"' : ''}><span class="nav-icon" aria-hidden="true">${Art.icon(id)}</span><span>${t(id)}</span>${id === 'mistakes' && count ? `<span class="nav-count">${count}</span>` : ''}</a>`).join('');
     document.getElementById('local-label').innerHTML = account ? t('accountLocal', { tier: copy[account.tier === 'plus' ? 'accountPlus' : 'accountFree'][chinese ? 0 : 1] }) : t('local');
-    if (accountEnabled) document.querySelector('.version').innerHTML = t('previewVersion')+' · 2.49';
+    if (accountEnabled) document.querySelector('.version').innerHTML = t('previewVersion')+' · 2.50';
     const accountLink = document.getElementById('account-link');
     accountLink.hidden = !accountEnabled;
     accountLink.innerHTML = t(account ? 'account' : 'accountLogin');
@@ -1037,7 +1037,7 @@
         <section class="adaptive-note" aria-live="polite">
           <strong>${t(profile.tested?'adaptivePractice':'diagnosticMode')}</strong>
           <p id="setup-info">${t(profile.tested?'autoNext':'autoCheck')}</p>
-          ${english && !profile.tested ? '<small>'+(state.language==='zh'?'每答一题，下一题的难度会随表现调整。短文内所有空一起提交，整篇计为一道题。':'Difficulty adapts after each answer. Complete all gaps together. Each passage counts as one item.')+'</small>':''}
+          ${english ? '<small>'+chooseLang((profile.tested?'':'每答一题，下一题的难度会随表现调整。')+(Number(count)===5?'5 题只需作答 5 次。':'最多含 '+Math.floor(count/10)+' 篇多空题，每篇计 1 题，一起提交。'),(profile.tested?'':'Difficulty adapts after each answer. ')+(Number(count)===5?'Five items, five responses.':'Up to '+Math.floor(count/10)+' multi-gap passages. Each counts as one item.'))+'</small>':''}
           ${profile.exam?`<small>${t('examSets')}</small>`:''}
         </section>
         <div class="start-row">
@@ -1131,8 +1131,7 @@
   function taskText(q) {
     if(q.subject!=='english') return text(q.prompt);
     if(q.wholeId) return 'Complete gap ('+(byId.get(q.wholeId).parts.indexOf(q.id)+1)+').';
-    const prompt=q.prompt.en.replace(/^Fill the blank with the (present|past) simple form of the verb in brackets\./,'Complete the sentence using the verb in brackets.');
-    return escapeHtml(prompt);
+    return escapeHtml(q.prompt.en);
   }
 
   function gapFeedback(q,answer) {
@@ -2033,7 +2032,7 @@
   }
   if (testing) {
     const script = document.createElement('script');
-    script.src = 'tests.js?v=2.45';
+    script.src = 'tests.js?v=2.50';
     document.body.appendChild(script);
   }
 })();
