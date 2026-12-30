@@ -2,8 +2,25 @@
   'use strict';
   const { questions, topicsBySubject, levels } = globalThis.SmartStudyData;
   const Core = globalThis.SmartStudyCore;
+  const { bank: generalPhysics, domains: physicsDomains } = globalThis.EachVeyaPhysicsGeneral;
   const Science = globalThis.EachVeyaScience;
+  const {routes:igcsePhysicsRoutes,domains:igcsePhysicsDomains,banks:igcsePhysicsBanks}=globalThis.EachVeyaPhysicsIGCSE;
+  const {routes:advancedPhysicsRoutes,banks:advancedPhysicsBanks}=globalThis.EachVeyaPhysicsCourses;
+  const physicsRoutes=[...igcsePhysicsRoutes,...advancedPhysicsRoutes];
+  const physicsBanks=new Map([...igcsePhysicsBanks,...advancedPhysicsBanks]);
+  const courseBanks={chemistry:globalThis.EachVeyaChemistry,biology:globalThis.EachVeyaBiology};
+  const chemistryRoutes=courseBanks.chemistry.routes;
+  const biologyRoutes=courseBanks.biology.routes;
+  const physicsArea=q=>q.physicsArea || q.topic;
   const byId = new Map(questions.map(question => [question.id, question]));
+  const {balanced: englishBanks, category: englishCategory, ieltsBands, targets: examTargets, targetBanks}=globalThis.EachVeyaEnglishBanks;
+  const {active:generalMath,categories:mathCategories}=globalThis.EachVeyaGeneralMath;
+  const { routes: aLevelRoutes, paperNames: aLevelPaperNames, byPaper: aLevelPapers } = globalThis.EachVeyaALevel;
+  const { routes: igcseRoutes, banks: igcseBanks } = globalThis.EachVeyaIGCSE;
+  const { routes: ibRoutes, banks: ibBanks } = globalThis.EachVeyaIBAA;
+  const tierBanks = new Map([...igcseBanks,...ibBanks]);
+  const mathRoutes = [...igcseRoutes,...aLevelRoutes,...ibRoutes];
+  const regularEnglishIds = new Set(englishBanks.cefr.map(q=>q.id));
   const EVIDENCE_COUNT = 5;
   const L2_EQUATION_COUNT = 3;
   const ENGLISH_PLACEMENT_LEVELS = levels.english.slice(0, 4);
@@ -19,7 +36,7 @@
       const question = index.get(attempt.questionId);
       if (question?.subject !== subject || typeof attempt.hinted !== 'boolean' || question.diagnosticOnly || question.retired) return [];
       // Repeated review, sample sets and placement do not establish a fresh practice result.
-      const practice = (['practice','diagnostic'].includes(attempt.mode) && (!question.focusOnly || (question.whole && !question.exam) || question.knowledge.foundation))
+      const practice = (['practice','diagnostic'].includes(attempt.mode) && (!question.focusOnly || question.mathGeneral || question.physicsGeneral || question.physicsCourse || question.chemistryGroup || question.biologyGroup || question.balancedOnly || (question.whole && !question.exam) || question.knowledge.foundation))
         || (attempt.mode === 'ai' && question.ai === true)
         || (attempt.mode === 'science-ai' && question.role === 'practice');
       return [{ attempt, question, practice }];
@@ -241,13 +258,15 @@
     return base;
   }
 
-  function practicePool(state, { subject, topic, point, level = 'auto', curriculum = '', format = 'choice' }, stats) {
+  function practicePool(state, { subject, topic, point, level = 'auto', curriculum = '', format = 'choice', balancedEnglish = false, balancedMath = false }, stats) {
     const auto = level === 'auto';
     const profiles = auto && subjectProfile(state, subject);
     if (auto) stats ||= pointStats(state, subject);
     const available = questions.filter(q => q.subject === subject && !q.retired && !q.diagnosticOnly
+      && (!balancedEnglish || regularEnglishIds.has(q.id))
+      && (!balancedMath || mathCategories.has(q.id))
       && !(auto && q.subject==='english' && q.fields?.length===1 && q.prompt.en.endsWith('('+q.fields[0].expected+')'))
-      && !q.wholeId && (!q.focusOnly || (q.whole && !q.exam) || (auto && q.knowledge.foundation))
+      && !q.wholeId && (!q.focusOnly || (balancedMath && q.mathGeneral) || (q.physicsGeneral && !q.physicsGeneralArchive) || (topic && q.physicsCourse && !q.physicsCourseArchive) || (q.chemistryGroup && (topic || q.chemistryRoute==='general')) || (q.biologyGroup && (topic || q.biologyRoute==='general')) || q.balancedOnly || (q.whole && !q.exam) || (auto && q.knowledge.foundation))
       && (!curriculum || q.curriculumRefs?.some(ref => ref.curriculum === curriculum))
 
       && (!topic || q.topic === topic) && (!point || q.knowledge.id === point));
@@ -310,6 +329,8 @@
   }
 
   function practiceFamily(question) {
+    const scienceModel=question.chemistryModel || question.biologyModel;
+    if (scienceModel) return question.subject + ':' + scienceModel;
     if (question.schoolSet) return 'set:' + question.schoolSet;
     if (question.passageId) return 'reading:' + question.passageId;
     if (question.equationFamily) return 'equation:' + question.equationFamily;
@@ -398,6 +419,8 @@
 
   // Practice and assessment share the same immutable question IDs.
   function area(q) {
+    if (q.examArea) return q.examArea;
+    if (q.bridgeFrom) return q.fields ? 'bridgeFill' : 'bridgeChoice';
     if (q.exam === 'ielts') return q.fields ? 'summary' : q.judgment ? 'judgment' : 'headings';
     if (q.exam === 'toefl') return q.fields ? 'completion' :
       ['toefl-email','toefl-studio','toefl-fieldtrip','toefl-cafe'].includes(q.schoolSet) ? 'campus' : 'academic';
@@ -421,11 +444,27 @@
   }
 
   const rank=q=>levels.english.indexOf(q.level);
-  function checkPool(exam) {
-    return questions.filter(q=>q.subject==='english' && (q.exam||'')===exam && !q.retired &&
-      !q.wholeId && !q.diagnosticOnly && (exam || !q.focusOnly || q.whole) &&
-      !(q.fields?.length===1 && q.prompt.en.endsWith('('+q.fields[0].expected+')')));
+  const defaultTargets = {ielts:'6.0',toefl:'4.0',cambridge:'first'};
+  function examTarget(track,value) {
+    const options = examTargets[track];
+    return options?.find(option=>option.id===value) || options?.find(option=>option.id===defaultTargets[track]);
   }
+  function checkPool(exam, band) {
+    const target = examTarget(exam,band);
+    return target ? targetBanks[exam].get(target.id) : englishBanks.cefr;
+  }
+  function englishCoverage(track) {
+    const entries = examTargets[track] || levels.english.map(level=>({id:level,label:level}));
+    return entries.map(({id:level,label}) => {
+      const items = examTargets[track] ? checkPool(track,level) : checkPool('').filter(q => q.level === level);
+      const types = {choice:0, fill:0, reading:0};
+      for (const item of items) types[englishCategory(item)]++;
+      return { level, label, total: items.length, types, bridge: items.filter(q => q.bridgeFrom).length };
+    });
+  }
+
+  const originalQuestionId = q => q.mathSource || q.bandSource || q.bridgeFrom || q.id;
+
   function adaptiveCheck(s) {
     const first=byId.get(s?.questionIds[0]);
     return s?.subject==='english' && s.mode==='diagnostic' && [5,10,20].includes(s.questionIds.length)
@@ -464,13 +503,13 @@
     const target=i===1 ? last.rank-(last.pass?1:2) :
       i===2 ? [0,2,3][rows.filter(r=>r.pass).length] :
       last.rank+(last.pass ? (i%5===0?-1:1) : -1);
-    const prior=ids.slice(0,i).map(id=>byId.get(id)), seen=new Set(state.attempts.map(a=>a.questionId));
+    const prior=ids.slice(0,i).map(id=>byId.get(id)), seen=new Set(state.attempts.map(a=>byId.get(a.questionId)).filter(Boolean).map(originalQuestionId));
     let best=Infinity, next=ids[i];
-    for(const q of Core.shuffled(checkPool(first.exam||''),random)){
+    for(const q of Core.shuffled(first.exam && !first.practiceBand ? englishBanks[first.exam] : checkPool(first.exam||'',first.practiceBand),random)){
       if(q.whole && ids.filter((id,j)=>j!==i && id!==q.id && byId.get(id)?.whole).length>=passageLimit(ids.length)) continue;
       if(prior.includes(q)||!!q.fields!==!!byId.get(ids[i]).fields) continue;
       const passage=q.schoolSet||Core.readingPassage(q);
-      const cost=100*Math.abs(rank(q)-target)+(seen.has(q.id)?20:0)
+      const cost=100*Math.abs(rank(q)-target)+(seen.has(originalQuestionId(q))?20:0)
         +(passage && prior.some(p=>(p.schoolSet||Core.readingPassage(p))===passage)?10:0)
         +prior.filter(p=>area(p)===area(q)).length+(q.whole && prior.some(p=>p.whole)?8:0);
       if(cost<best){next=q.id;best=cost;}
@@ -482,9 +521,10 @@
   }
 
 
-  function roundProfile(state, subject, track = 'cefr') {
+  function roundProfile(state, subject, track = 'cefr', band) {
     const exam = subject === 'english' && track !== 'cefr' ? track : '';
-    const match = q => q?.subject === subject && (q.exam || '') === exam;
+    const match = q => q?.subject === subject && (q.exam || '') === exam &&
+      (!exam || (q.practiceBand ? q.practiceBand === examTarget(exam,band)?.id : !band));
     // Completion survives changes to starting level and round size. Only
     // placementResult decides whether a numeric recommendation is warranted.
     const completed = state.sessions.some(s => s.mode === 'diagnostic' && s.subject === subject &&
@@ -495,7 +535,7 @@
     for (const a of Core.reportableAttempts(state)) {
       const q = byId.get(a.questionId);
       if (!match(q) || q.retired || !['practice','diagnostic'].includes(a.mode) ||
-          (!exam && q.focusOnly && !q.whole && !q.knowledge.foundation && !q.diagnosticOnly) || seen.has(q.id)) continue;
+          (!exam && q.focusOnly && !q.balancedOnly && !q.physicsGeneral && !q.whole && !q.knowledge.foundation && !q.diagnosticOnly) || seen.has(q.id)) continue;
       if(a.mode==='practice' && practiceSessions.has(a.sessionId) && !q.diagnosticOnly) practiced.add(q.wholeId||q.id);
       seen.add(q.id);
       const key = area(q);
@@ -515,21 +555,204 @@
     return { exam, tested, rows };
   }
 
-  function automaticRound(state, { subject, track, count }, random = Math.random) {
+  function mathCoverage() {
+    return levels.math.map(level=>{
+      const items=generalMath.filter(q=>q.level===level);
+      const types={choice:0,fill:0,context:0};
+      for(const item of items) types[mathCategories.get(item.id)]++;
+      return {level,total:items.length,types};
+    });
+  }
+
+  function mathCourseRound(state, route, count, random) {
+    const bank = tierBanks.get(route.id) || route.papers.flatMap(paper => aLevelPapers[paper-1]);
+    const ids = new Set(bank.map(q=>q.id));
+    const pool = Core.shuffled(bank, random);
+    const evidence = new Map();
+    const seen = new Set();
+    for (const attempt of Core.reportableAttempts(state)) {
+      const q = byId.get(attempt.questionId);
+      if (!ids.has(attempt.questionId) || seen.has(q.id) || attempt.mode !== 'practice') continue;
+      seen.add(q.id);
+      const row = evidence.get(q.knowledge.id) || [];
+      row.push(attempt.hinted ? 0 : credit(q, attempt));
+      evidence.set(q.knowledge.id, row.slice(-8));
+    }
+    const need = q => {
+      const row = evidence.get(q.knowledge.id) || [];
+      return row.length >= 2 ? (row.length + 1 - row.reduce((sum, value) => sum + value, 0))/(row.length+2) : .5;
+    };
+    const formats = count === 5 ? ['choice','fill'] : ['choice','fill','steps'];
+    const selected = new Set(), papers = new Map(), points = new Map();
+    for (let i=0; i<count; i++) {
+      const format = formats[i%formats.length];
+      let best, lowest = Infinity;
+      for (const q of pool) {
+        if (selected.has(q) || (q.aLevelFormat || q.igcseFormat || q.ibFormat) !== format) continue;
+        const score = 1000*(papers.get(q.aLevelPaper) || 0) + (seen.has(q.id) ? 100 : 0)
+          + 2*(points.get(q.knowledge.id) || 0) - need(q);
+        if (score < lowest) { lowest = score; best = q; }
+      }
+      if (!best) throw new Error('Not enough questions for the selected math course');
+      selected.add(best);
+      if(best.aLevelPaper) papers.set(best.aLevelPaper, (papers.get(best.aLevelPaper) || 0)+1);
+      points.set(best.knowledge.id, (points.get(best.knowledge.id) || 0)+1);
+    }
+    return {subject:'math',count,ids:[...selected].map(q=>q.id),mode:'practice'};
+  }
+
+  function physicsCoverage(routeId) {
+    const bank=physicsBanks.get(routeId);
+    const course=physicsRoutes.find(route=>route.id===routeId);
+    const domains=course?.areas || (bank?igcsePhysicsDomains:physicsDomains);
+    return domains.map(domain=>{
+      const items=(bank||generalPhysics).filter(q=>physicsArea(q)===domain.id);
+      return {...domain,total:items.length,sound:items.filter(q=>q.physicsSound).length};
+    });
+  }
+
+  function physicsRound(state,count,random,routeId) {
+    const bank=physicsBanks.get(routeId);
+    const course=physicsRoutes.find(route=>route.id===routeId);
+    const domains=course?.areas || (bank?igcsePhysicsDomains:physicsDomains);
+    const pool=Core.shuffled(bank||generalPhysics,random);
+    const history=new Map(),seen=new Set();
+    for(const attempt of Core.reportableAttempts(state)){
+      const q=byId.get(attempt.questionId);
+      const matches=bank?q?.physicsCourse===routeId:q?.physicsGeneral;
+      if(!matches || attempt.mode!=='practice' || seen.has(q.id)) continue;
+      seen.add(q.id);
+      const area=physicsArea(q);
+      const samples=history.get(area)||[];
+      samples.push({rank:q.knowledge.difficulty,passed:attempt.correct&&!attempt.hinted});
+      history.set(area,samples.slice(-5));
+    }
+    const initialRank=course?.rank || (routeId==='igcse-physics-extended'?4:bank?3:2);
+    const targets=new Map(domains.map(({id})=>{
+      const samples=history.get(id)||[];
+      if(samples.length<3) return [id,initialRank];
+      const passed=samples.filter(s=>s.passed).length;
+      const anchor=Math.round(samples.reduce((sum,s)=>sum+s.rank,0)/samples.length);
+      return [id,Math.min(5,Math.max(1,anchor+(passed/samples.length>=.8?1:passed/samples.length<.5?-1:0)))];
+    }));
+    const selected=new Set(),topics=new Map(),cases=new Map();
+    let soundCount=0;
+    const pattern=count===5?['choice','fill','data','choice','fill']
+      : ['choice','fill','data','fill','choice','data','fill','choice','data','fill'];
+    for(let i=0;i<count;i++){
+      const format=pattern[i%pattern.length];
+      let best,lowest=Infinity;
+      for(const q of pool){
+        const fitsFormat=bank?q.physicsFormat===format:Boolean(q.fields)===(i%2===0);
+        if(selected.has(q) || !fitsFormat) continue;
+        const area=physicsArea(q);
+        const samples=history.get(area)||[];
+        const need=samples.length<3?0:samples.filter(s=>!s.passed).length/samples.length;
+        const topicCount=topics.get(area)||0;
+        const waveBalance=igcsePhysicsBanks.has(routeId) && q.topic==='waves-light' ? 25*(q.physicsSound?soundCount:topicCount-soundCount+.5):0;
+        const score=10000*topicCount+1000*Number(seen.has(q.id))
+          +100*(cases.get(bank?q.knowledge.id:q.schoolSet)||0)+5*Math.abs(q.knowledge.difficulty-targets.get(area))+waveBalance-need;
+        if(score<lowest){best=q;lowest=score;}
+      }
+      if(!best) throw new Error('Incomplete general physics bank');
+      selected.add(best);
+      const area=physicsArea(best);
+      topics.set(area,(topics.get(area)||0)+1);
+      if(best.physicsSound) soundCount++;
+      const family=bank?best.knowledge.id:best.schoolSet;
+      cases.set(family,(cases.get(family)||0)+1);
+    }
+    return {subject:'physics',mode:'practice',count,ids:[...selected].map(q=>q.id)};
+  }
+
+  const courseArea=q=>q.chemistryArea || q.biologyArea || q.topic;
+  const courseId=q=>q.chemistryRoute || q.biologyRoute;
+
+  function scienceCourseCoverage(subject,route='general') {
+    const {routes,domains:defaultDomains,groupsById}=courseBanks[subject];
+    const groups=[...groupsById].filter(([,items])=>courseId(items[0])===route);
+    const domains=routes.find(course=>course.id===route)?.areas || defaultDomains;
+    return groups.map(([id,items])=>({id,total:items.length,domains:domains.map(domain=>({
+      ...domain,total:items.filter(q=>courseArea(q)===domain.id).length
+    }))}));
+  }
+
+  const chemistryCoverage=route=>scienceCourseCoverage('chemistry',route);
+
+  function scienceCourseRound(state,subject,count,random,requestedRoute) {
+    const {routes,domains:defaultDomains,groupsById,bank}=courseBanks[subject];
+    const course=routes.find(route=>route.id===requestedRoute);
+    const route=course?.id || 'general';
+    const domains=course?.areas || defaultDomains;
+    const pool=Core.shuffled(groupsById.get(route) || bank.filter(q=>courseId(q)==='general'),random);
+    const history=new Map(), seen=new Set();
+    for(const attempt of Core.reportableAttempts(state).slice().reverse()){
+      const q=byId.get(attempt.questionId);
+      if((q?.subject!==subject || courseId(q)!==route) || attempt.mode!=='practice' || seen.has(q.id)) continue;
+      seen.add(q.id);
+      const samples=history.get(courseArea(q))||[];
+      if(samples.length<6) samples.push({rank:q.knowledge.difficulty,
+        passed:attempt.correct && !attempt.hinted,model:q.chemistryModel || q.biologyModel});
+      history.set(courseArea(q),samples);
+    }
+    const targets=new Map(domains.map(({id})=>{
+      const samples=history.get(id)||[];
+      const need=samples.length ? samples.filter(sample=>!sample.passed).length/samples.length : .5;
+      const models=new Set(samples.map(sample=>sample.model));
+      const confirmed=samples.length>=3 && models.size>=2;
+      const probe=samples.length>=2 && models.size===1;
+      const anchor=confirmed || probe?Math.round(samples.reduce((sum,sample)=>sum+sample.rank,0)/samples.length):3;
+      const shift=confirmed || probe ? (need<=.2?1:need>=.6?-1:0) : 0;
+      return [id,{need:confirmed?need:.5,rank:Math.max(1,Math.min(5,anchor+shift)),probeModel:probe?samples[0].model:null}];
+    }));
+    const selected=new Set(), totals=new Map(), families=new Map();
+    const pattern=['choice','fill','data','fill','choice','data','fill','choice','data','fill'];
+    for(let index=0;index<count;index++){
+      let best,lowest=Infinity;
+      for(const q of pool){
+        if((q.chemistryFormat || q.biologyFormat)!==pattern[index%pattern.length] || selected.has(q)) continue;
+        const {need,rank,probeModel}=targets.get(courseArea(q));
+        const distance=course?0:Math.abs(rank-q.knowledge.difficulty);
+        const model=q.chemistryModel || q.biologyModel;
+        const score=1000*(totals.get(courseArea(q))||0)+30*Number(seen.has(q.id))+
+          40*Number(model===probeModel)+20*(families.get(model)||0)+9*distance-need;
+        if(score<lowest){best=q;lowest=score;}
+      }
+      if(!best) throw new Error('Incomplete '+subject+' bank');
+      selected.add(best);
+      totals.set(courseArea(best),(totals.get(courseArea(best))||0)+1);
+      const family=best.chemistryModel || best.biologyModel;
+      families.set(family,(families.get(family)||0)+1);
+    }
+    return {subject,mode:'practice',count,ids:[...selected].map(q=>q.id)};
+  }
+
+  function automaticRound(state, { subject, track, count, band, mathRoute, physicsRoute, chemistryRoute, biologyRoute }, random = Math.random) {
     const n = Number(count);
     if (![5,10,20].includes(n)) throw new Error('Unsupported round size');
-    const { exam, tested, rows } = roundProfile(state, subject, track);
+    if(subject==='physics') return physicsRound(state,n,random,physicsRoute);
+    if(courseBanks[subject]) return scienceCourseRound(state,subject,n,random,subject==='chemistry'?chemistryRoute:biologyRoute);
+    const route = subject === 'math' && mathRoutes.find(item => item.id === mathRoute);
+    if (route) return mathCourseRound(state, route, n, random);
+    const { exam, tested, rows } = roundProfile(state, subject, track, band);
     const probe=subject==='english' && !tested;
-    const pool = exam || probe ? Core.shuffled(checkPool(exam), random)
-      : practiceIds(state, {subject, level:'auto', format:'all'}, random).map(id => byId.get(id));
-    const seen = new Map(state.attempts.map((a,i) => [a.questionId,i+1]));
+    const seen = new Map(state.attempts.map((a,i) => {
+      const question = byId.get(a.questionId);
+      return [question ? originalQuestionId(question) : a.questionId,i+1];
+    }));
+    const pool = exam || probe ? Core.shuffled(checkPool(exam, band), random)
+      : practiceIds(state, {subject, level:'auto', format:'all', balancedEnglish:subject==='english', balancedMath:subject==='math'}, random).map(id => byId.get(id));
     const need = q => tested ? rows.get(area(q))?.need ?? .5 : .5;
-    const formats = [false,true].map(fill => pool.filter(q => Boolean(q.fields) === fill));
-    const mean = group => {
-      const weights = new Map(group.map(q => [area(q),need(q)]));
-      return [...weights.values()].reduce((a,b) => a+b,0)/(weights.size || 1);
+    // Measure format performance from actual attempts. A new skill label
+    // should not dilute evidence from multiple answers of the same format.
+    const samples = [...rows.values()].flatMap(row=>row.samples);
+    const formatNeed = fill => {
+      const matching = samples.filter(attempt=>Boolean(byId.get(attempt.questionId)?.fields)===fill);
+      if (matching.length < 2) return .5;
+      const independent = matching.reduce((sum,attempt)=>sum+(attempt.hinted?0:attempt.credit),0);
+      return (matching.length - independent + 1) / (matching.length + 2);
     };
-    const delta = mean(formats[1])-mean(formats[0]);
+    const delta = formatNeed(true) - formatNeed(false);
     const fillCount = Math.max(Math.ceil(.2*n),Math.min(Math.floor(.8*n),Math.round(n*(.5+.65*delta))));
     const selected = [], counts = new Map(), materials = new Map();
     const stats = exam ? new Map() : pointStats(state,subject);
@@ -537,6 +760,7 @@
     for (let i=0; i<n; i++) {
       const fill = Math.floor((i+1)*fillCount/n) > Math.floor(i*fillCount/n);
       let best, score = Infinity;
+      const needsContext=subject==='math' && Boolean(fill) && !selected.some(q=>mathCategories.get(q.id)==='context');
       for (const q of pool) {
         if (used.has(q.id) || (q.whole && selected.filter(p=>p.whole).length>=passageLimit(n))) continue;
         const skill = area(q);
@@ -544,8 +768,9 @@
         const taken = material ? materials.get(material) || 0 : 0;
         const weakPoint = stats.get(q.knowledge.id)?.weak;
         const weight = .25 + 2*need(q);
-        const cost = (seen.has(q.id) ? 10000 + seen.get(q.id)/(state.attempts.length+1) : 0)
+        const cost = (seen.has(originalQuestionId(q)) ? 10000 + seen.get(originalQuestionId(q))/(state.attempts.length+1) : 0)
           + (Boolean(q.fields) !== fill ? 200000 : 0)
+          + (needsContext && mathCategories.get(q.id)!=='context' ? 20000 : 0)
           + (probe ? 15000*Math.abs(rank(q)-[2,1,3,4,5][i%5]) : 0)
           + (probe && !exam && !i && q.topic!=='reading'?5:0)
           + (q.whole && selected.some(v=>v.whole)?10:0)
@@ -571,7 +796,7 @@
 
 
   globalThis.SmartStudyLearning = {
-    roundProfile, automaticRound, tuneNext, wholeRound,
+    roundProfile, automaticRound, tuneNext, wholeRound, mathCoverage, scienceCourseCoverage, biologyRoutes, chemistryCoverage, chemistryRoutes, physicsCoverage, physicsRoutes, mathRoutes, aLevelPaperNames, englishCoverage, examTargets, examTarget,
     EVIDENCE_COUNT, diagnosticIds, placementResult, latestPlacement, mathProfile,
     englishRecommendations, englishProfile, subjectProfile, pointStats, practicePool, practiceIds, practiceFamily, topicProgress
   };

@@ -395,7 +395,7 @@
     flagExport: ['导出题目问题清单', 'Export question issues']
   };
 
-  function create({ t, text, escapeHtml, button, heading, subjectName, selectField, locale, language }) {
+  function create({ t, text, questionText, escapeHtml, button, heading, subjectName, selectField, locale, language }) {
     const sectionStatus = {
       unassessed: 'coachUntested', possible: 'coachPossible', confirmed: 'coachConfirmed',
       verified: 'coachVerified', scheduled: 'coachScheduled', 'foundation-checked': 'coachFoundationChecked'
@@ -419,7 +419,7 @@
       const schedule = task ? `<p class="field-help">${lessonStatus(task)} · <a href="#plan/checks">${t('lessonOpen')}</a></p>` : '';
       if (question.stepHints && focus) {
         const marks = Core.evaluateAnswer(question, Core.responseOf(attempt)).marks;
-        return `<div class="mistake-clue"><p><strong>${t('stepHint')}</strong> ${text(question.stepHints[marks.indexOf(false)])}</p>${schedule}
+        return `<div class="mistake-clue"><p><strong>${t('stepHint')}</strong> ${questionText(question,question.stepHints[marks.indexOf(false)])}</p>${schedule}
           ${linkToCoach(focus, t('coachJump'), '', dialogueFor(focus) && marks[0] && !marks[1] ? '/step-2' : '')}</div>`;
       }
       if (question.fields) {

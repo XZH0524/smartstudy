@@ -65,6 +65,7 @@
   const Art = globalThis.EachVeyaVisuals;
   const renderWords = globalThis.EachVeyaWords?.setup(main, storagePrefix + '.words.v1', escapeHtml, Core.localDate,()=>account?.space||null);
   const copy = {
+    'english-exams':['英语国际课程','International English courses'],
     words: ['背单词','Vocabulary'],
     pickHint: ['选一科，系统自动组题','Choose a subject for a mixed round'],
     seeRecords: ['查看记录','View progress'], manageLocal: ['管理本机数据','Manage local data'],
@@ -159,7 +160,7 @@
     cefrTrack: ['通用英语（CEFR）', 'General English (CEFR)'], ieltsTrack: ['雅思备考', 'IELTS preparation'],
     ieltsTarget: ['雅思目标分数', 'IELTS target band'], noTarget: ['暂不设置', 'No target set'],
     toeflTrack: ['托福备考', 'TOEFL preparation'], cambridgeTrack: ['剑桥英语', 'Cambridge English'],
-    examSets: ['原创专项练习 · 不提供官方估分', 'Original practice · No official score estimate'],
+    examSets: ['包含专项题和通用英语衔接题。A1–C2 为本站练习难度。', 'Includes exam-style and general English bridge practice. A1–C2 are EachVeya practice levels.'],
     cefrSets: ['CEFR A1–C2 · 题目标注为参考难度', 'CEFR A1–C2 · Estimated text levels'],
     ieltsStatus: ['目标分数仅用于计划，练习结果不换算雅思分数。', 'Your target is for planning only. Practice results do not predict an IELTS band.'],
     recommendation: ['推荐练习', 'Suggested practice'], englishWeakness: ['近 14 天有 {n} 道待复习错题', '{n} unresolved mistakes from the last 14 days'],
@@ -309,6 +310,7 @@
   let questionClock = null;
   let displayedDay = '';
   let account = null;
+  const englishExams = globalThis.EachVeyaEnglishExams.setup(main,escapeHtml,()=>state.language,()=>account?.id||'guest',storagePrefix);
   let auth = { challenge: '', status: '', busy: false };
 
   function escapeHtml(value) {
@@ -326,16 +328,20 @@
     accountImport:['合并到账号？','Merge into account?'],accountImportInfo:['请确认备份属于你自己。','Only import your own backup.'],
     previewVersion:['邀请内测','Private beta']
   };
-  function t(key, values = {}) {
-    let text = ((privateEmail && emailCopy[key]) || copy[key])[state.language === 'en' ? 1 : 0];
+  function t(key, values = {}, language = state.language) {
+    const translations=(privateEmail && emailCopy[key]) || copy[key];
+    const dictionary=Array.isArray(translations)?{zh:translations[0],en:translations[1]}:translations;
+    let text=Core.resolveText(dictionary,language).text;
     for (const [name, value] of Object.entries(values)) text = text.replaceAll(`{${name}}`, String(value));
     return escapeHtml(text);
   }
-  const text = value => escapeHtml(value[state.language]);
+  const text = value => escapeHtml(Core.resolveText(value,state.language).text);
+  const questionCopy = (question,value) => Core.questionCopy(question,value,state.language);
+  const questionText = (question,value) => escapeHtml(questionCopy(question,value).text);
   const subjectName = id => text(subjects.find(subject => subject.id === id)?.label || { zh: id, en: id });
   const button = (label, action, style = '', extra = '') => `<button type="button" class="button ${style}" data-action="${action}" ${extra}>${label}</button>`;
-  const locale = () => state.language === 'zh' ? 'zh-CN' : 'en-GB';
-  const study = StudyUI.create({ t, text, escapeHtml, button, heading, subjectName, selectField, locale, language: () => state.language });
+  const locale = () => Core.locales[state.language].format;
+  const study = StudyUI.create({ t, text, questionText, escapeHtml, button, heading, subjectName, selectField, locale, language: () => state.language });
 
   function readGuestState() {
     return Core.readState(localStorage, STORAGE_KEY, LEGACY_STORAGE_KEYS, bank);
@@ -399,7 +405,7 @@
   }
   function route() {
     const value = location.hash.slice(1).split('/', 1)[0];
-    if (renderWords && value === 'words') return value;
+    if ((renderWords && value === 'words') || value === 'english-exams') return value;
     if (accountEnabled && value === 'account') return value;
     return ['home', 'practice', 'mistakes', 'result', 'records', 'coach', 'plan', 'report'].includes(value) ? value : 'home';
   }
@@ -415,7 +421,7 @@
     main.dataset.page = page;
     displayedDay = Core.localDate(new Date());
     const chinese = state.language === 'zh';
-    document.documentElement.lang = chinese ? 'zh-CN' : 'en';
+    document.documentElement.lang = Core.languageTag(state.language);
     document.getElementById('brand').setAttribute('aria-label', t('brand'));
     document.getElementById('brand-local-name').hidden = !chinese;
     document.querySelector('meta[name="description"]').content = t('metaDescription');
@@ -426,10 +432,10 @@
     const navigation = document.getElementById('navigation');
     navigation.setAttribute('aria-label', t('navigation'));
     const count = Core.getMistakes(state, questions).length;
-    const parent = ({ words: 'practice', result: 'practice', coach: 'mistakes', report: 'records' })[page] || page;
+    const parent = ({ words: 'practice', 'english-exams': 'practice', result: 'practice', coach: 'mistakes', report: 'records' })[page] || page;
     navigation.innerHTML = ['home','practice','plan','mistakes','records'].map(id => `<a class="nav-link ${parent === id ? 'active' : ''}" href="#${id}" ${page === id ? 'aria-current="page"' : ''}><span class="nav-icon" aria-hidden="true">${Art.icon(id)}</span><span>${t(id)}</span>${id === 'mistakes' && count ? `<span class="nav-count">${count}</span>` : ''}</a>`).join('');
     document.getElementById('local-label').innerHTML = account ? t('accountLocal', { tier: copy[account.tier === 'plus' ? 'accountPlus' : 'accountFree'][chinese ? 0 : 1] }) : t('local');
-    if (accountEnabled) document.querySelector('.version').innerHTML = t('previewVersion')+' · 2.50';
+    if (accountEnabled) document.querySelector('.version').innerHTML = t('previewVersion')+' · 2.71';
     const accountLink = document.getElementById('account-link');
     accountLink.hidden = !accountEnabled;
     accountLink.innerHTML = t(account ? 'account' : 'accountLogin');
@@ -437,6 +443,7 @@
 
     document.title = `${t(page)} · ${t('brand')}`;
     if (page === 'words') renderWords(state.language);
+    if (page === 'english-exams') englishExams.render();
     if (page === 'home') main.innerHTML = renderHome();
     if (page === 'practice') {
       main.innerHTML = state.active && !forceSetup ? renderQuestion() : renderSetup();
@@ -912,7 +919,7 @@
       <section class="hero">${study.renderToday(Coach.learningPlan(state, questions), state.active, true)}</section>
       <section class="subject-picker"><div class="section-heading"><h2>${t('chooseSubject')}</h2><span class="section-note">${t('pickHint')}</span></div>
         <div class="subject-grid">${subjects.filter(s => s.available).map(subject => {
-          const total = bank.filter(q => q.subject === subject.id && !q.retired && !q.diagnosticOnly && (!q.focusOnly || q.knowledge.foundation)).length;
+          const total = subject.id === 'english' ? Learning.englishCoverage('cefr').reduce((sum, row) => sum + row.total, 0) : subject.id === 'math' ? Learning.mathCoverage().reduce((sum,row)=>sum+row.total,0) : subject.id === 'physics' ? Learning.physicsCoverage().reduce((sum,row)=>sum+row.total,0) : bank.filter(q => q.subject === subject.id && !q.retired && !q.diagnosticOnly && (!q.focusOnly || q.knowledge.foundation)).length;
           return `<article class="subject-card ${subject.id}">
             <button type="button" data-action="subject" data-subject="${subject.id}">
               ${Art.subject(subject.id)}<span><strong>${text(subject.label)}</strong><small>${t('questionBank',{n:total})}</small></span>
@@ -1005,6 +1012,7 @@
 
   const tracks = {cefr:'cefrTrack',ielts:'ieltsTrack',toefl:'toeflTrack',cambridge:'cambridgeTrack'};
   const areas = {
+    bridgeFill:['衔接填空','Bridge completion'], bridgeChoice:['衔接选择题','Bridge multiple choice'],
     summary:['摘要填空','Summary completion'], judgment:['信息判断','Identifying information'],
     headings:['段落标题','Headings'], campus:['校园阅读','Campus reading'], academic:['学术阅读','Academic reading'],
     completion:['单词补全','Word completion'], collocation:['词汇搭配','Collocations'],
@@ -1021,8 +1029,18 @@
 
   function renderSetup() {
     const {subject,count,track} = setup;
+    const target = Learning.examTarget(track,setup.targets?.[track]);
     const english = subject==='english';
-    const profile = Learning.roundProfile(state,subject,track);
+    const mathRoute = subject === 'math' && Learning.mathRoutes.find(route => route.id === setup.mathRoute);
+    const physicsGeneral=subject==='physics';
+    const physicsRoute=physicsGeneral ? Learning.physicsRoutes.find(route=>route.id===setup.physicsRoute) : undefined;
+    const igcsePhysics=physicsRoute?.id.startsWith('igcse-physics-');
+    const bankScience=['chemistry','biology'].includes(subject);
+    const bankRoutes=subject==='biology'?Learning.biologyRoutes:Learning.chemistryRoutes;
+    const bankRoute=bankScience ? bankRoutes.find(route=>route.id===setup[subject+'Route']) : undefined;
+    const generalScience=subject==='biology'?chooseLang('通用生物','General biology'):chooseLang('通用化学','General chemistry');
+    const bankTitle=bankRoute ? text(bankRoute.label) : generalScience;
+    const profile = mathRoute || physicsGeneral || bankScience ? { tested:true, rows:new Map() } : Learning.roundProfile(state,subject,track,target?.id);
     const unfinished=state.active;
     const subjectOptions=subjects.filter(s=>s.available).map(s=>[s.id,text(s.label)]);
     return `${heading(t('setupTitle'),t('setupSub'))}
@@ -1034,12 +1052,58 @@
         <div class="field-grid subject-field">${selectField('subject',t('subject'),subjectOptions,subject)}</div>
         ${english ? `<div class="filters study-tracks">${Object.entries(tracks).map(([id,label])=>
           `<button type="button" class="filter-button ${id===track?'active':''}" data-action="track" data-track="${id}" aria-pressed="${id===track}">${t(label)}</button>`).join('')}</div>` : ''}
+        ${english ? `<div class="filters study-tracks">
+          <a class="button secondary" href="#english-exams/ib-b-sl">IB English B</a>
+          <a class="button secondary" href="#english-exams/cam-9093-as">Cambridge 9093</a>
+          <a class="exam-level-link" href="#english-exams">${chooseLang('查看全部层级','All course levels')}</a>
+        </div>` : ''}
+        ${english && target ? selectField('exam-target', chooseLang('备考目标','Practice target'),
+          Learning.examTargets[track].map(({id,label})=>[id,label]), target.id) : ''}
+        ${subject==='math' ? selectField('math-route',chooseLang('数学方向','Math pathway'),
+          [['general',chooseLang('通用数学','General maths')],...Learning.mathRoutes.map(({id,code,label})=>[id,code+' · '+text(label)])],
+          mathRoute ? mathRoute.id : 'general') : ''}
+        ${physicsGeneral ? selectField('physics-route',chooseLang('物理方向','Physics pathway'),
+          [['general',chooseLang('通用物理','General physics')],...Learning.physicsRoutes.map(({id,label})=>[id,text(label)])],
+          physicsRoute ? physicsRoute.id : 'general') : ''}
+        ${bankScience ? selectField(subject+'-route',subject==='biology'?chooseLang('生物方向','Biology pathway'):chooseLang('化学方向','Chemistry pathway'),
+          [['general',generalScience],...bankRoutes.map(({id,label})=>[id,text(label)])],bankRoute?.id || 'general') : ''}
         <section class="adaptive-note" aria-live="polite">
-          <strong>${t(profile.tested?'adaptivePractice':'diagnosticMode')}</strong>
-          <p id="setup-info">${t(profile.tested?'autoNext':'autoCheck')}</p>
+          <strong>${bankScience ? bankTitle : physicsRoute ? text(physicsRoute.label) : mathRoute ? (mathRoute.title || 'Cambridge International '+mathRoute.code) : physicsGeneral ? chooseLang('通用物理','General physics') : t(profile.tested?'adaptivePractice':'diagnosticMode')}</strong>
+          <p id="setup-info">${bankScience ? (bankRoute ? chooseLang('按所选考纲练习，实验题使用模拟记录。','Practise within the selected syllabus using virtual lab records.') : chooseLang('混合练习各主题。根据多次作答自动调整难度。','Practise across topics, with difficulty adjusted after multiple answers.')) : physicsRoute ? chooseLang('按所选课程范围练习，实验题用虚拟数据。','Practise topics from the selected course using simulated practical data.') : mathRoute ? chooseLang('按所选路线均衡出题，优先练习近期较薄弱的知识点。','Practise within the selected route, with extra attention to recent weak topics.') : physicsGeneral ? chooseLang('混合练习五个领域，系统根据多次答题调整难度。','Practise across five areas. Difficulty adjusts after multiple answers.') : t(profile.tested?'autoNext':'autoCheck')}</p>
+          ${mathRoute ? '<small>'+chooseLang('原创专项练习，含自动评分。','Original topic practice with automatic marking.')+'</small>' : ''}
           ${english ? '<small>'+chooseLang((profile.tested?'':'每答一题，下一题的难度会随表现调整。')+(Number(count)===5?'5 题只需作答 5 次。':'最多含 '+Math.floor(count/10)+' 篇多空题，每篇计 1 题，一起提交。'),(profile.tested?'':'Difficulty adapts after each answer. ')+(Number(count)===5?'Five items, five responses.':'Up to '+Math.floor(count/10)+' multi-gap passages. Each counts as one item.'))+'</small>':''}
-          ${profile.exam?`<small>${t('examSets')}</small>`:''}
+          ${profile.exam?`<small>${chooseLang('按所选目标练习，包含专项题和通用衔接题。练习正确率不换算为考试成绩。','Includes exam-style and bridge practice for your selected target. Practice accuracy does not predict an exam score.')}</small>`:''}
         </section>
+        ${english ? `<details class="study-details"><summary>${chooseLang('各等级题量','Questions by level')}</summary>
+          <ul>${Learning.englishCoverage(track).map(({label,total,types,bridge})=>`<li>${label} · ${total} · ${chooseLang(types.choice+' 选择 / '+types.fill+' 填空 / '+types.reading+' 阅读',types.choice+' choice / '+types.fill+' fill / '+types.reading+' reading')}${track==='cefr'?'':' · '+chooseLang((total-bridge)+' 专项 / '+bridge+' 通用衔接',(total-bridge)+' specialist / '+bridge+' bridge')}</li>`).join('')}</ul>
+        </details>`:''}
+        ${mathRoute?.code==='IB AA' ? `<details class="study-details">
+          <summary>${chooseLang('题库范围','Bank coverage')}</summary>
+          <p>${chooseLang('本层级 100 题，5 个知识领域各 20 题。每个领域含 6 道选择、8 道填空和 6 道分步计算。','100 items per level, with 20 in each of five topics. Each topic has 6 choice, 8 short-answer and 6 staged calculations.')}</p>
+          <p>${chooseLang('考纲专项练习','Syllabus topic practice')}</p>
+        </details>` : mathRoute?.code==='0580' ? `<details class="study-details">
+          <summary>${chooseLang('题库与考试范围','Bank and exam components')}</summary>
+          <p>${chooseLang('本层级 100 题，30 道选择、40 道填空、30 道分步计算。覆盖 9 个知识领域。','100 items at this tier, with 30 choice, 40 short-answer and 30 staged calculation items across nine topics.')}</p>
+          <p>${chooseLang('官方考试组合','Official exam components')} · Paper ${mathRoute.papers[0]} (${chooseLang('无计算器','non-calculator')}) + Paper ${mathRoute.papers[1]} (${chooseLang('可用计算器','calculator')})</p>
+        </details>` : mathRoute ? `<details class="study-details"><summary>${chooseLang('各试卷题量','Questions by paper')}</summary>
+          <p>${chooseLang('各卷 100 题，30 道选择、40 道填空、30 道分步计算。','Each paper has 100 items, with 30 choice, 40 short-answer and 30 staged calculation items.')}</p>
+          <ul>${mathRoute.papers.map(paper=>`<li>Paper ${paper} · ${text(Learning.aLevelPaperNames[paper-1])}</li>`).join('')}</ul>
+        </details>` : subject==='math' ? `<details class="study-details"><summary>${chooseLang('通用数学题库','General math bank')}</summary>
+          <ul>${Learning.mathCoverage().map(({level,total,types})=>`<li>${level} · ${total} · ${chooseLang(types.choice+' 选择 / '+types.fill+' 填空计算 / '+types.context+' 情境应用',types.choice+' choice / '+types.fill+' calculation / '+types.context+' applications')}</li>`).join('')}</ul>
+        </details>`:''}
+        ${physicsGeneral ? `<details class="study-details"><summary>${physicsRoute ? chooseLang('题量与考试范围','Bank and exam coverage') : chooseLang('100 道通用物理题','100 general physics questions')}</summary>
+          ${physicsRoute ? `<p>${chooseLang('本层级 100 题 · 30 道选择 · 40 道计算填空 · 30 道分步数据题','100 items · 30 multiple choice · 40 numerical short answer · 30 staged data questions')}</p>
+            ${physicsRoute.papers ? `<p>${chooseLang('官方考试组合','Official exam components')} · ${physicsRoute.papers.map(n=>'Paper '+n).join(' + ')}${igcsePhysics?' + Paper 5 / 6':''}</p>`
+              : `<p>${text(physicsRoute.examNote)}</p>`}` : ''}
+          <ul>${Learning.physicsCoverage(physicsRoute?.id).map(({label,total,sound})=>`<li>${text(label)} · ${total}
+            ${sound ? ' · '+chooseLang('含声音 '+sound+' 题',sound+' on sound') : ''}</li>`).join('')}</ul>
+        </details>` : ''}
+        ${bankScience ? `<details class="study-details"><summary>${chooseLang('题量与范围','Bank and coverage')}</summary>
+          <p>${chooseLang('每组 100 题 · 30 道选择 · 40 道填空 · 30 道分步骤题','100 per group · 30 choice · 40 short answer · 30 staged questions')}</p>
+          ${bankRoute ? `${bankRoute.papers ? `<p>${chooseLang('官方考试组合','Official exam components')} · ${bankRoute.papers.map(n=>'Paper '+n).join(' + ')}${bankRoute.id.startsWith('igcse-')?' + Paper 5 / 6':''}</p>` : ''}
+            <ul>${Learning.scienceCourseCoverage(subject,bankRoute.id)[0].domains.map(({label,total})=>`<li>${text(label)} · ${total}</li>`).join('')}</ul>`
+            : `<ul>${Learning.scienceCourseCoverage(subject).map(({id,total})=>`<li>${id} · ${total}</li>`).join('')}</ul>`}
+        </details>` : ''}
         <div class="start-row">
           ${selectField('count',t('count'),['5','10','20'].map(v=>[v,t('questionCount',{n:v})]),count)}
           <button class="button" type="submit">${t(profile.tested?'start':'diagnosticMode')} · ${t('questionCount',{n:count})}</button>
@@ -1129,45 +1193,53 @@
   }
 
   function taskText(q) {
-    if(q.subject!=='english') return text(q.prompt);
-    if(q.wholeId) return 'Complete gap ('+(byId.get(q.wholeId).parts.indexOf(q.id)+1)+').';
-    return escapeHtml(q.prompt.en);
+    if(q.subject==='english' && q.wholeId) return 'Complete gap ('+(byId.get(q.wholeId).parts.indexOf(q.id)+1)+').';
+    return questionText(q,q.prompt);
   }
 
   function gapFeedback(q,answer) {
     const marks=Core.evaluateAnswer(q,answer).marks;
     return `<div class="gap-results"><strong>${marks.filter(Boolean).length} / ${marks.length} ${state.language==='zh'?'空正确':'gaps correct'}</strong>
-      ${q.fields.map((f,i)=>`<p><b class="${marks[i]?'score-ok':'score-error'}">(${i+1}) ${marks[i]?'✓':'✗'} ${escapeHtml(answer[i])}${marks[i]?'':' → '+escapeHtml(f.expected)}</b><br>${text(f.reason)}</p>`).join('')}</div>`;
+      ${q.fields.map((f,i)=>`<p><b class="${marks[i]?'score-ok':'score-error'}">(${i+1}) ${marks[i]?'✓':'✗'} ${escapeHtml(answer[i])}${marks[i]?'':' → '+escapeHtml(f.expected)}</b><br>${questionText(q,f.reason)}</p>`).join('')}</div>`;
   }
 
   function passageForm(q,response,graded,score) {
-    const body=escapeHtml(q.material.body.en).replace(/\((\d+)\)\s*([a-z]*)_{2,}/gi,(_,n,prefix)=>{
+    const body=questionText(q,q.material.body).replace(/\((\d+)\)\s*([a-z]*)_{2,}/gi,(_,n,prefix)=>{
       const i=Number(n)-1, field=q.fields[i];
       return `<label class="gap-slot">(${n}) <input id="numeric-${i}" name="answer-${i}" class="numeric-input" data-numeric-input type="text"
         autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Gap ${n}" placeholder="${prefix?_.slice(_.indexOf(prefix)):'Gap '+n}" maxlength="${Core.fieldInputLimit(field)}"
         value="${escapeHtml(response[i]??'')}" ${graded?'readonly':''}>${score?(score.marks[i]?' ✓':' ✗'):''}</label>`;
     });
     return `<form id="numeric-answer-form" aria-labelledby="question-title" novalidate lang="en">
-      <div class="school-material passage-answers"><strong>${escapeHtml(q.material.title.en)}</strong><div>${body}</div></div>
+      <div class="school-material passage-answers"><strong>${questionText(q,q.material.title)}</strong><div>${body}</div></div>
       ${q.fields.map((f,i)=>f.choices?`<p>(${i+1}) ${escapeHtml(f.choices.join(' / '))}</p>`:'').join('')}
       <p id="numeric-error" class="inline-error" role="alert" hidden>Enter an English word or phrase in every gap.</p></form>`;
   }
 
 
-  function renderMaterial(material, open = false, english = false) {
+  function renderMaterial(question, open = false) {
+    const material=question.material;
     if (!material) return '';
+    const body=questionCopy(question,material.body);
+    const title=questionCopy(question,material.title);
+    const table=material.table;
+    const cell=value=>typeof value==='number' || typeof value==='string' ? escapeHtml(value) : questionText(question,value);
     return `<details class="school-material" ${open ? 'open' : ''}>
-      <summary>${open ? (english?escapeHtml(material.title.en):text(material.title)) : t('schoolMaterial')}</summary>
-      <div lang="${material.body.zh === material.body.en ? 'en' : state.language}">${english?escapeHtml(material.body.en):text(material.body)}</div>
+      <summary${open ? ` lang="${escapeHtml(Core.languageTag(title.language))}"` : ''}>${open ? escapeHtml(title.text) : t('schoolMaterial')}</summary>
+      <div lang="${escapeHtml(Core.languageTag(body.language))}">${escapeHtml(body.text)}
+        ${table?`<div class="physics-data"><table><caption class="sr-only">${escapeHtml(title.text)}</caption>
+          <thead><tr>${table.head.map(value=>`<th scope="col">${cell(value)}</th>`).join('')}</tr></thead>
+          <tbody>${table.rows.map(row=>`<tr>${row.map(value=>`<td>${cell(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}
+      </div>
     </details>`;
   }
 
   function answerLabel(question, response) {
     if (question.fields) {
       return question.fields.map((field, index) => field.type === 'text' ? response[index]
-        : field.label[state.language].replace('□', () => response[index])).join(' · ');
+        : questionCopy(question,field.label).text.replace('□', () => response[index])).join(' · ');
     }
-    return `${'ABCD'[response]} · ${question.options[response][question.subject==='english'?'en':state.language]}`;
+    return `${'ABCD'[response]} · ${questionCopy(question,question.options[response]).text}`;
   }
 
   function expectedLabel(question) {
@@ -1175,10 +1247,10 @@
   }
 
   function renderAnswerDetails(question, attempt) {
-    if(question.whole) return renderMaterial(question.material,false,true)+gapFeedback(question,Core.responseOf(attempt));
-    return `${renderMaterial(question.material)}<p>${t('yourAnswer', { answer: answerLabel(question, Core.responseOf(attempt)) })}<br>
+    if(question.whole) return renderMaterial(question)+gapFeedback(question,Core.responseOf(attempt));
+    return `${renderMaterial(question)}<p>${t('yourAnswer', { answer: answerLabel(question, Core.responseOf(attempt)) })}<br>
       ${t('rightAnswer', { answer: expectedLabel(question) })}<br>
-      ${text(question.explanation)}${attempt.hinted ? `<br><strong>${t('hintUsed')}</strong>` : ''}</p>${study.renderEvidence(question)}`;
+      ${questionText(question,question.explanation)}${attempt.hinted ? `<br><strong>${t('hintUsed')}</strong>` : ''}</p>${study.renderEvidence(question)}`;
   }
 
   // Keep the bank and stored responses unchanged. A blank is the actual input, not a separate glyph.
@@ -1190,19 +1262,21 @@
 
   function renderNumericFields(question, response, graded, score, hideSolution = false) {
     if(question.whole) return passageForm(question,response,graded,score);
+    const contentLanguage=Core.questionLanguage(question,state.language);
+    const instruction=(key,values={})=>t(key,values,contentLanguage);
     const textAnswer = question.fields.some(field => field.type === 'text');
     const multi = question.fields.length > 1;
     const equation = pilotEquations[question.id];
     const fields = question.fields.map((field, index) => {
       const written = field.type === 'text';
-      const raw = written ? t('textFillLabel') : text(field.label);
+      const raw = written ? instruction('textFillLabel') : questionText(question,field.label);
       const label = equation ? (index ? 'x' : equation[1]) + ' = □' : raw.replace(/^(第\s*\d+\s*步|Step\s*\d+)\s*[·.:：-]\s*/i,'');
       const [left, unit=''] = label.split('□');
       const purpose = equation ? t(index ? 'solveValue' : 'isolateTerm') : '';
       const step = multi ? t('stepNo',{n:index+1}) : '';
       const input = `<input id="numeric-${index}" name="answer-${index}" class="numeric-input" data-numeric-input type="text"
         ${written ? '' : 'inputmode="decimal"'} autocomplete="off" autocapitalize="off" spellcheck="false"
-        placeholder="${t(written ? 'typeWord' : 'typeNumber')}" maxlength="${Core.fieldInputLimit(field)}"
+        placeholder="${instruction(written ? 'typeWord' : 'typeNumber')}" maxlength="${Core.fieldInputLimit(field)}"
         value="${escapeHtml(response[index] ?? '')}" ${graded ? 'readonly' : 'aria-describedby="numeric-help"'}>`;
       return `<div class="answer-step ${written?'written':''}">
         <label for="numeric-${index}">${multi ? `<span class="step-no">${step}</span>` : ''}${purpose ? `<span class="step-purpose">${purpose}</span>` : ''}<span class="step-expression"><span>${left.trim()}</span>${input}${unit.trim() ? `<span class="field-unit">${unit.trim()}</span>` : ''}</span></label>
@@ -1212,8 +1286,8 @@
     }).join('');
     return `<form id="numeric-answer-form" aria-labelledby="question-title" novalidate>
       <div class="numeric-fields ${multi ? 'multi' : ''}">${fields}</div>
-      ${!graded ? `<p class="question-hint" id="numeric-help">${t(textAnswer ? 'textFillHelp' : 'numericHelp')}</p>` : ''}
-      <p id="numeric-error" class="inline-error" role="alert" hidden>${t(textAnswer ? 'textFillInvalid' : 'numericInvalid')}</p>
+      ${!graded ? `<p class="question-hint" id="numeric-help">${instruction(textAnswer ? 'textFillHelp' : 'numericHelp')}</p>` : ''}
+      <p id="numeric-error" class="inline-error" role="alert" hidden>${instruction(textAnswer ? 'textFillInvalid' : 'numericInvalid')}</p>
     </form>`;
   }
 
@@ -1246,12 +1320,12 @@
       const chosen = choice === index;
       return `<button type="button" class="option ${chosen ? 'selected' : ''} ${correctOption ? 'correct' : ''} ${wrongOption ? 'incorrect' : ''}"
         role="radio" aria-checked="${chosen}" data-action="choose" data-choice="${index}" tabindex="${chosen || (choice === null && index === 0) ? '0' : '-1'}" ${graded ? 'disabled' : ''}>
-        <span class="option-letter" aria-hidden="true">${'ABCD'[index]}</span><span>${question.subject==="english"?escapeHtml(option.en):text(option)}</span>
+        <span class="option-letter" aria-hidden="true">${'ABCD'[index]}</span><span lang="${escapeHtml(Core.languageTag(questionCopy(question,option).language))}">${questionText(question,option)}</span>
         ${correctOption || wrongOption ? `<span class="option-feedback" aria-hidden="true">${correctOption ? '✓' : '×'}</span>` : ''}
       </button>`;
     }).join('');
     const solution = question.whole && showGrade ? gapFeedback(question,answer) : `<p class="answer-line">${t('rightAnswer', { answer: expectedLabel(question) })}</p>
-        <p><strong>${t('explanation')}</strong></p><p>${text(question.explanation)}</p>${study.renderEvidence(question)}`;
+        <p><strong>${t('explanation')}</strong></p><p>${questionText(question,question.explanation)}</p>${study.renderEvidence(question)}`;
     const feedback = delayedFeedback
       ? `<div class="feedback diagnostic-feedback"><h3 id="feedback-title" tabindex="-1">${t(diagnostic ? 'diagnosticSubmitted' : 'focusedSubmitted')}</h3></div>`
       : `<div class="feedback ${correct ? '' : 'wrong'}">
@@ -1268,19 +1342,22 @@
         <div class="progress-fill" style="width:${done / total * 100}%"></div>
       </div>
       <section class="panel question-card">
-        <div class="question-tags"><span class="tag">${question.subject==="english" && !graded ? escapeHtml(question.level) : text(question.knowledge.label)}</span>
+        <div class="question-tags"><span class="tag">${question.subject==="english" && !graded ? escapeHtml(question.practiceBand ? Learning.examTarget(question.exam,question.practiceBand)?.label || question.level : question.level) : text(question.knowledge.label)}</span>
+          ${question.aLevelPaper ? `<span class="tag">9709 · Paper ${question.aLevelPaper}</span>` : question.igcseTier ? `<span class="tag">0580 · ${question.igcseTier==='igcse-core'?'Core':'Extended'}</span>` : question.ibTier ? `<span class="tag">IB AA · ${question.ibTier==='ib-aa-sl'?'SL':'HL'}</span>` : ''}
+          ${question.physicsCourse ? `<span class="tag">${text(Learning.physicsRoutes.find(route=>route.id===question.physicsCourse).label)}</span>` : ''}
+          ${question.bridgeFrom ? `<span class="tag">${chooseLang('通用英语衔接','General English bridge')}</span>` : ''}
           ${question.reviewedSchool ? `<span class="tag">${t('schoolReviewed')}</span>` : ''}
           ${question.ai ? `<span class="tag">${t(accountEnabled ? 'aiPreviewBank' : 'aiGenerated')}</span>` : ''}
           ${question.ai || question.sample || question.format === 'fill' ? `<span class="tag">${t(aiFormats[question.format || 'choice'])}</span>`
             : question.skill ? `<span class="tag">${text(skills[question.skill])}</span>` : ''}</div>
-        ${question.whole?'':renderMaterial(question.material,true,question.subject==='english')}
+        ${question.whole?'':renderMaterial(question,true)}
         ${pilotStage?.id === 'lesson' ? renderPilotLesson(session.subject, question) : ''}
-        <h2 id="question-title" class="question-title">${pilotEquations[question.id] ? t('equationTitle') + '<span class="equation-display">' + pilotEquations[question.id][0] + '</span>' : taskText(question)}</h2>
+        <h2 id="question-title" class="question-title" lang="${escapeHtml(Core.languageTag(questionCopy(question,question.prompt).language))}">${pilotEquations[question.id] ? t('equationTitle') + '<span class="equation-display">' + pilotEquations[question.id][0] + '</span>' : taskText(question)}</h2>
         ${question.retired ? `<p class="field-help">${t('archivedQuestion')}</p>` : ''}
         ${question.fields ? renderNumericFields(question, choice || [], graded, showGrade ? score : null, guidedMiss)
           : `<div class="options" role="radiogroup" aria-labelledby="question-title">${options}</div>`}
         ${hasHint && !graded ? `<div class="hint-area">
-          ${hinted ? `<p id="question-hint" class="hint-content" tabindex="-1"><strong>${t('hint')}</strong> ${text(question.hint)}</p>`
+          ${hinted ? `<p id="question-hint" class="hint-content" tabindex="-1"><strong>${t('hint')}</strong> ${questionText(question,question.hint)}</p>`
             : button(t('showHint'), 'hint', 'secondary', 'aria-expanded="false"')}
         </div>` : ''}
         ${graded ? feedback : ''}
@@ -1305,7 +1382,7 @@
     }
     return `<div class="worked-example">
       ${hint ? `<p><strong>${t('pilotPersonalHint')}</strong></p><p>${hint}</p>` : ''}
-      <details class="study-details" open><summary>${t('pilotGuided')}</summary><p>${text(question.explanation)}</p></details>
+      <details class="study-details" open><summary>${t('pilotGuided')}</summary><p>${questionText(question,question.explanation)}</p></details>
       <p>${t('pilotTryExample')}</p>
     </div>`;
   }
@@ -1334,13 +1411,13 @@
         <div class="mistake-meta"><span>${subjectName(question.subject)} · ${text(question.knowledge.label)}</span>
           <span>${t('wrongCount',{n:wrongCount})} · ${escapeHtml(new Date(attempt.at).toLocaleDateString(locale()))}</span></div>
         <h3>${taskText(question)}</h3>
-        ${renderMaterial(question.material)}
+        ${renderMaterial(question)}
         <div class="review-line">
           ${question.retired?`<p class="field-help">${t('archivedQuestion')}</p>`:button(t('reviewOne'),'review-one','secondary',`data-id="${question.id}"`)}
           <details class="review-explain"><summary>${t('reviewDetails')}</summary>
             ${question.whole?gapFeedback(question,Core.responseOf(attempt)):`<p class="mistake-answer">${t('yourAnswer',{answer:answerLabel(question,Core.responseOf(attempt))})}</p>
             ${question.retired?'':study.renderClue(question,attempt,nextDay)}
-            <p><strong>${t('rightAnswer',{answer:expectedLabel(question)})}</strong><br>${text(question.explanation)}</p>`}
+            <p><strong>${t('rightAnswer',{answer:expectedLabel(question)})}</strong><br>${questionText(question,question.explanation)}</p>`}
           </details>
         </div>
       </article>`).join('')}</div>`;
@@ -1367,11 +1444,17 @@
     const wrong = attempts.filter(attempt => !attempt.correct && !byId.get(attempt.questionId)?.retired);
     const placement = Learning.placementResult(state, session);
     const direction = byId.get(session.questionIds[0])?.exam || 'cefr';
-    const overview = (!placement || placement.adaptive) && ['practice','diagnostic'].includes(session.mode) ? Learning.roundProfile(state,session.subject,direction) : null;
+    const band = byId.get(session.questionIds[0])?.practiceBand;
+    const firstQuestion = byId.get(session.questionIds[0]);
+    const mathCourse = firstQuestion?.aLevelPaper ? 'Cambridge International 9709'
+      : firstQuestion?.igcseTier ? 'Cambridge IGCSE 0580' : firstQuestion?.ibTier ? 'IB Mathematics AA' : '';
+    const physicsCourse = firstQuestion?.physicsCourse && Learning.physicsRoutes.find(route=>route.id===firstQuestion.physicsCourse);
+    const scienceCourse=[...Learning.chemistryRoutes,...Learning.biologyRoutes].find(route=>route.id===(firstQuestion?.chemistryRoute || firstQuestion?.biologyRoute));
+    const overview = !mathCourse && !physicsCourse && !scienceCourse && (!placement || placement.adaptive) && ['practice','diagnostic'].includes(session.mode) ? Learning.roundProfile(state,session.subject,direction,band) : null;
     const diagnostic = session.mode === 'diagnostic';
     const nextDay = Coach.lessonChecks(state, questions);
     return `<div class="page-heading"><div>
-      <p class="eyebrow">${direction==='cefr'?subjectName(session.subject):t(tracks[direction])}${diagnostic ? '' : ` · ${modeLabel(session.mode, byId.get(session.questionIds[0]))}`}</p>
+      <p class="eyebrow">${(scienceCourse && text(scienceCourse.label)) || (physicsCourse && text(physicsCourse.label)) || mathCourse || (direction==='cefr' ? subjectName(session.subject) : t(tracks[direction]))}${band ? ' · '+Learning.examTarget(direction,band)?.label : ''}${diagnostic ? '' : ` · ${modeLabel(session.mode, byId.get(session.questionIds[0]))}`}</p>
       <h1>${pilotStage ? text(pilotStage.label) : t(diagnostic ? 'diagnosticFinished' : 'complete')}</h1>
     </div></div>
     <div class="practice-layout">
@@ -1385,7 +1468,7 @@
           ${placement ? button(t('recommendedSet'), 'recommended-set', '', `data-subject="${session.subject}"`)
             : !Learning.latestPlacement(state, session.subject) && byId.get(session.questionIds[0])?.purpose === 'starter'
               ? button(t('findStart', { n: Learning.diagnosticIds(session.subject).length }), 'diagnostic', '', `data-subject="${session.subject}"`) : ''}
-          ${button(t('newPractice'), 'subject', placement ? 'secondary' : '', `data-subject="${session.subject}" data-track="${direction}"`)}
+          ${button(t('newPractice'), 'subject', placement ? 'secondary' : '', `data-subject="${session.subject}" data-track="${direction}"${band ? ` data-band="${band}"` : ''}`)}
           ${wrong.length ? button(t('reviewWrong'), 'review-result', 'secondary', `data-session="${escapeHtml(session.id)}"`) : button(t('records'), 'records', 'secondary')}
           `}
         </div>
@@ -1526,11 +1609,11 @@
     }
   }
 
-  function openSetup(subject, track = 'cefr') {
+  function openSetup(subject, track = 'cefr', band) {
     cancelAiRequest();
     setup = {
       ...setup, subject, topic:'', curriculum:'', track:subject==='english' && Object.hasOwn(tracks,track) ? track : 'cefr',
-      level: 'auto', point: ''
+      level: 'auto', point: '', targets: band ? {...setup.targets,[track]:band} : setup.targets
     };
     forceSetup = true;
     go('practice');
@@ -1598,8 +1681,12 @@
     renderSoundToggle();
     announce(t(Sound.enabled() ? 'answerSoundOn' : 'answerSoundOff'));
   });
-  document.getElementById('language').addEventListener('change', event => {
-    const language = event.target.value;
+  const languageSelect=document.getElementById('language');
+  for(const [key,locale] of Object.entries(Core.locales)){
+    languageSelect.add(new Option(locale.label,key));
+  }
+  languageSelect.addEventListener('change', event => {
+    const language = Core.normalizeLanguage(event.target.value);
     commit(current => ({ ...current, language }));
     render();
   });
@@ -1607,6 +1694,26 @@
     const { id, value } = event.target;
 
     if (id === 'subject') openSetup(value);
+    else if (id === 'exam-target') {
+      setup.targets={...setup.targets,[setup.track]:Learning.examTarget(setup.track,value).id};
+      render();
+    }
+    else if (id === 'biology-route' && (value === 'general' || Learning.biologyRoutes.some(route=>route.id===value))) {
+      setup.biologyRoute=value;
+      render();
+    }
+    else if (id === 'chemistry-route' && (value === 'general' || Learning.chemistryRoutes.some(route=>route.id===value))) {
+      setup.chemistryRoute=value;
+      render();
+    }
+    else if (id === 'physics-route' && (value === 'general' || Learning.physicsRoutes.some(route=>route.id===value))) {
+      setup.physicsRoute=value;
+      render();
+    }
+    else if (id === 'math-route' && (value === 'general' || Learning.mathRoutes.some(route => route.id === value))) {
+      setup.mathRoute=value;
+      render();
+    }
     else if (id === 'count' && ['5','10','20'].includes(value)) { setup.count=value; render(); }
     else return;
     document.getElementById(id)?.focus();
@@ -1735,7 +1842,7 @@
     const submit = event.target.querySelector('button[type="submit"]');
     if (!submit || submit.disabled) return;
     try {
-      await begin({ ...setup, automatic:true });
+      await begin({ ...setup, band:Learning.examTarget(setup.track,setup.targets?.[setup.track])?.id, automatic:true });
     }
     catch (_) { reportSetupError(t('noMatch')); }
   });
@@ -1897,9 +2004,9 @@
       if (action === 'setup') { forceSetup = true; go('practice'); }
 
       if (action === 'recommended-set') {
-        await begin({ subject: target.dataset.subject, automatic:target.dataset.subject==='english',track:'cefr',level: 'auto', format: 'all', count: 5 });
+        await begin({ subject: target.dataset.subject, automatic:['english','math'].includes(target.dataset.subject),track:'cefr',level: 'auto', format: 'all', count: 5 });
       }
-      if (action === 'subject' || action === 'topic-practice') openSetup(target.dataset.subject, target.dataset.track);
+      if (action === 'subject' || action === 'topic-practice') openSetup(target.dataset.subject, target.dataset.track, target.dataset.band);
       if (action === 'ai-start') await beginAi(target.dataset.level);
       if (action === 'ai-sample' && AI.LEVELS.includes(target.dataset.level)) {
         try { await begin({ sample: true, level: target.dataset.level, format: 'mixed' }); }
@@ -2032,7 +2139,7 @@
   }
   if (testing) {
     const script = document.createElement('script');
-    script.src = 'tests.js?v=2.50';
+    script.src = 'tests.js?v=2.71';
     document.body.appendChild(script);
   }
 })();

@@ -55,6 +55,28 @@
     };
   }
 
+  // Locale keys in saved data and question dictionaries are stable. Add a
+  // locale here once its interface strings and question translations are ready.
+  const locales = Object.freeze({
+    zh: Object.freeze({label:'中文', tag:'zh-CN', format:'zh-CN'}),
+    en: Object.freeze({label:'English', tag:'en', format:'en-GB'})
+  });
+  const normalizeLanguage = value => typeof value==='string' && Object.hasOwn(locales,value) ? value : 'zh';
+
+  function resolveText(value, requested) {
+    if (typeof value==='string') return {text:value,language:requested};
+    const base=String(requested || '').split('-')[0];
+    for (const language of new Set([requested,base,'en','zh'])) {
+      if (Object.hasOwn(value || {}, language) && typeof value[language]==='string' && value[language].trim()) {
+        return {text:value[language],language};
+      }
+    }
+    return {text:'',language:requested};
+  }
+  const questionLanguage = (question, selected) => question.subject==='english' ? 'en' : selected;
+  const questionCopy = (question, value, selected) => resolveText(value,questionLanguage(question,selected));
+  const languageTag = key => Object.hasOwn(locales,key) ? locales[key].tag : key;
+
   function createState() {
     return { version: VERSION, language: 'zh', preferences: normalizePreferences(), attempts: [], sessions: [], active: null, generated: [], plan: null, flags: [] };
   }
@@ -256,7 +278,7 @@
     const knownFlags = [];
     for (const flag of flags.values()) (byId.has(flag.questionId) ? knownFlags : unavailable.flags).push(flag);
     return {
-      version: VERSION, language: raw.language === 'en' ? 'en' : 'zh',
+      version: VERSION, language: normalizeLanguage(raw.language),
       preferences: normalizePreferences(raw.preferences), attempts, sessions, active, generated, plan: normalizePlan(raw.plan), flags: knownFlags,
       ...(Object.values(unavailable).some(items => items.length) ? { unavailable } : {})
     };
@@ -447,7 +469,7 @@
   }
 
   globalThis.SmartStudyCore = {
-    VERSION, createState, normalizeState, readState, saveState, storedRows, updatePreferences, getMistakes, getStats, questionsForState,
+    VERSION, locales, normalizeLanguage, resolveText, questionLanguage, questionCopy, languageTag, createState, normalizeState, readState, saveState, storedRows, updatePreferences, getMistakes, getStats, questionsForState,
     shuffled, chooseQuestions, startSession, startAiSession, startAlgebraSample, revealHint, gradeAnswer, evaluateAnswer, responseOf, mistakeFocus,
     advanceSession, localDate, dailyStats,
     reportableAttempts, normalizePlan, flagQuestion, flagReasons, hasDelayedFeedback, focusModes, readingPassage,

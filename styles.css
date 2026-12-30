@@ -1972,3 +1972,29 @@ main[data-page="plan"]>.panel{margin-top:18px}
 .profile-days:not(:has(b:not(:empty))){margin-block:25px 30px}
 @media(min-width:961px){.profile-columns{align-items:stretch}.profile-week{display:flex;flex-direction:column}.profile-links{margin-top:auto}}
 @media(max-width:430px){.profile-days:not(:has(b:not(:empty)))>div>div{height:auto;width:min(26px,100%);aspect-ratio:1}.profile-days:not(:has(b:not(:empty))){margin-block:12px 18px}}
+
+.exam-panel { max-width: 900px; margin-inline: auto; }
+.exam-skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: .75rem; }
+.exam-skills > div, .exam-stimulus { background: var(--tint, #f1f3fd); padding: 1rem; border-radius: .8rem; }
+.exam-skills > div { display: grid; gap: .35rem; }
+.exam-stimulus { margin: 1rem 0; overflow-wrap: anywhere; }
+.exam-stimulus p { margin: .35rem 0; line-height: 1.7; }
+.exam-stimulus audio { display: block; width: min(100%, 36rem); margin: .75rem 0; }
+.exam-bar { display: grid; grid-template-columns: 1fr minmax(50px, 1fr) auto; align-items: center; gap: .5rem; margin-block: .75rem; }
+.exam-bar meter { width: 100%; }
+.exam-task { border-top: 1px solid var(--line, #dce1ef); padding: 1rem 0; display: grid; gap: .65rem; }
+.exam-task fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.exam-task legend { font-weight: 700; margin-bottom: .6rem; }
+.exam-task button { justify-self: start; }
+.exam-option { display: flex; align-items: start; gap: .6rem; padding: .35rem 0; min-height: 36px; }
+.exam-option input { width: 1.2rem; height: 1.2rem; flex: 0 0 1.2rem; }
+.exam-task textarea, .exam-input { border: 1px solid var(--line, #aeb7d6); border-radius: .65rem; padding: .75rem; font: inherit; width: 100%; }
+.exam-task textarea { resize: vertical; }
+.exam-feedback { padding: .8rem; background: var(--tint, #f1f3fd); border-radius: .65rem; }
+.exam-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .75rem 0; }
+.exam-level-link { align-self: center; text-decoration: underline; }
+
+.school-material .physics-data { overflow-x: auto; margin-top: .7rem; padding: 0; }
+.physics-data table { width: 100%; border-collapse: collapse; border-radius: .55rem; background: var(--surface, #fff); white-space: normal; }
+.physics-data th, .physics-data td { border: 1px solid var(--line, #dce1ef); padding: .55rem .65rem; text-align: center; }
+.physics-data th { background: var(--tint, #f1f3fd); font-size: .92em; }

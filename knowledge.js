@@ -65,6 +65,14 @@
   point('reading','evidence','阅读理解与文本依据','Reading and textual evidence',/.*/);
 
   function tag(q) {
+    if (q.aLevelPaper || q.igcseTier || q.ibTier || q.physicsGeneral || q.physicsCourse || q.chemistryGroup || q.biologyGroup) return q;
+    if (q.mathPoint) {
+      const label=globalThis.EachVeyaGeneralMath.newLabels[q.mathPoint] || labels.get(q.mathPoint);
+      if (!label) throw new Error('Unknown math point '+q.mathPoint);
+      q.knowledge={id:q.subject+'/'+q.topic+'/'+q.mathPoint,label,
+        difficulty:levels[q.subject].indexOf(q.level)+1,stage:'',foundation:false};
+      return q;
+    }
     const id = q.originalId || q.id;
     const unit = units.get(id);
     const match = rules[q.topic]?.find(rule => rule.pattern.test(id + ' ' + (q.evidenceType || '')));

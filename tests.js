@@ -156,14 +156,16 @@
     }
   });
 
-  await test('三门科学每门七个知识点，保留核心起点测试及已校验的组题题库', () => {
+  await test('三门科学保留原有七个知识点与测评，并注册扩充的课程主题', () => {
     equal(Science.questions.length, 918);
     equal(new Set(Science.questions.map(item => item.prompt.en)).size, 918);
     for (const subject of Science.subjects) {
-      equal(topicsBySubject[subject].length, 7);
-      equal(new Set(topicsBySubject[subject].map(topic => Science.topics[topic].domain)).size, 7);
+      const existing = topicsBySubject[subject].filter(topic=>Object.hasOwn(Science.topics,topic));
+      equal(existing.length, 7);
+      equal(new Set(existing.map(topic => Science.topics[topic].domain)).size, 7);
+      equal(topicsBySubject[subject].length, {physics:14,chemistry:19,biology:17}[subject]);
       equal(Learning.diagnosticIds(subject).length, 6);
-      for (const topic of topicsBySubject[subject]) for (const level of levels[subject]) {
+      for (const topic of existing) for (const level of levels[subject]) {
         const items = Science.candidates({ subject, topic, level });
         equal(items.length, Science.topics[topic].denominator ? 8 : 0);
         assert(items.every(item => Science.validate(item) && item.safety === 'virtual-data' && item.curriculumRefs.length === 0));
@@ -203,7 +205,7 @@
       const regular = practice.filter(item => !item.reviewedSchool);
       equal(regular.length, 500);
       equal(regular.filter(item => item.fields).length, 100);
-      equal(practice.length - regular.length, subject.id === 'english' ? 60 : 6);
+      equal(practice.length - regular.length, subject.id === 'english' ? 72 : 6);
     }
     const topic = 'forces-motion';
     const pool = Learning.practicePool(Core.createState(), { subject: 'physics', topic, level: 'L1' });
@@ -1528,7 +1530,7 @@
     Core.saveState(localStorage, key, seeded);
     replayStorage(key);
     await go('practice', '#numeric-0');
-    equal(element('label[for="numeric-0"]').textContent, '在此填空');
+    equal(element('label[for="numeric-0"]').textContent, 'Fill in the blank');
     equal(element('#numeric-0').getAttribute('inputmode'), null);
     await answerUi(false);
     equal(element('.answer-line').textContent, '正确答案为 have');
@@ -1816,8 +1818,8 @@
 
   await test('初高中典型题连续使用同一阅读材料，语篇填空和分步计算支持评分与恢复', async () => {
     const sets = globalThis.EachVeyaSchoolPractice;
-    equal(sets.length, 68);
-    equal(sets.flatMap(set => set.ids).length, 420);
+    equal(sets.length, 74);
+    equal(sets.flatMap(set => set.ids).length, 444);
     const expected = {
       'cambridge-usage-1':[0,1,2,3,1,3,0,2],'cambridge-usage-2':[2,0,3,1,3,1,2,0],'cambridge-usage-3':[1,2,0,3,2,0,1,3],
       'bus-note':[1,2,0,3],swap:[2,0,3,1],trail:[1,2,0,3],'seed-bank':[2,1,0,3],archive:[1,3,2,0],translation:[2,0,3,1],
@@ -1862,6 +1864,9 @@
       "cambridge-restoration": [["than"],["to"],["spite"],["until"],["for"],["have"],["it"],["as"]],
       radio: [1, 2, 0, 3], club: [0, 2, 1, 3], queue: [1, 3, 0, 2],
       repair: [1, 2, 0, 3], library: [3, 1, 2, 0], shade: [1, 0, 2, 3], museum: [2, 1, 0, 2],
+      "ielts-crossing-inference": [0,1,2,1], "toefl-observation": [0,1,3,2], "cambridge-advanced-usage": [0,3,0,1],
+
+      'cefr-archive-access': [0,2,3,1], 'cefr-river-gauge': [3,0,2,1], 'cefr-museum-letters': [0,2,1,3],
       garden: [['opened'], ['brings'], ['to'], ['to share']],
       journals: [['to record'], ['were taken'], ['regularly'], ['in']],
       'ticket-sales': [[108], [4, 24], [6]], fountain: [[5], [3, 9], [2]],
@@ -2091,18 +2096,213 @@
     await resetUi();
   });
 
-  await test('五科和三种考试均只选整数题量，首轮混合测评', async()=>{
+  await test('五科和三种考试均可开始混合题型的整数题量练习', async()=>{
     for(const {id:subject} of subjects) {
       for(const track of subject==='english'?['cefr','ielts','toefl','cambridge']:['cefr']) {
         for (const count of [5,10,20]) {
           const o=Learning.automaticRound(Core.createState(),{subject,track,count},()=>.3);
-          equal(o.mode,'diagnostic'); equal(new Set(o.ids).size,count);
+          equal(o.mode,['physics','chemistry','biology'].includes(subject)?'practice':'diagnostic'); equal(new Set(o.ids).size,count);
           assert(o.ids.every(id=>(byId.get(id).exam||'cefr')===track && byId.get(id).subject===subject));
           const fills=o.ids.filter(id=>byId.get(id).fields).length;
-          equal(fills,Math.round(count*.5));
+          equal(fills,['chemistry','biology'].includes(subject)?Math.floor(count/10)*7+(count===5?3:0):Math.round(count*.5));
         }
       }
     }
+  });
+
+  await test('各化学方向分流，双语分步骤题可提交',async()=>{
+    for(const route of ['general',...Learning.chemistryRoutes.map(item=>item.id)]){
+      await resetUi();
+      change('language','zh');
+      await openSubject('chemistry');
+      change('chemistry-route',route);
+      change('count','10');
+      const details=element('.study-details').textContent;
+      assert(details.includes('100 题'));
+      if(route.endsWith('core')) assert(details.includes('Paper 1 + Paper 3'));
+      if(route.endsWith('extended')) assert(details.includes('Paper 2 + Paper 4'));
+      submitForm(); await waitElement('#question-title');
+      const items=read().active.questionIds.map(id=>byId.get(id));
+      equal(items.length,10);
+      assert(items.every(q=>q.chemistryRoute===route));
+      const areas=Learning.chemistryRoutes.find(item=>item.id===route)?.areas?.length || 12;
+      equal(new Set(items.map(q=>q.chemistryArea || q.topic)).size,Math.min(areas,10));
+      const question=items.find(q=>q.chemistryFormat==='data');
+      await fixtureRound([question.id]);
+      const prompt=element('#question-title').textContent;
+      assert(/\p{Script=Han}/u.test(prompt));
+      change('language','en');
+      assert(/^[A-Z]/.test(element('#question-title').textContent.trim()));
+      fitsViewport();
+      question.fields.forEach((field,index)=>{
+        const input=element('#numeric-'+index);
+        input.value=field.expected;
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+      });
+      element('#numeric-answer-form').requestSubmit();
+      await waitElement('.feedback');
+      assert(read().attempts.at(-1).correct);
+    }
+    await resetUi();
+  });
+
+  await test('各生物方向分流，双语分步题和实验数据表可以作答',async()=>{
+    for(const route of ['general',...Learning.biologyRoutes.map(item=>item.id)]){
+      await resetUi();
+      change('language','zh');
+      await openSubject('biology');
+      change('biology-route',route);
+      change('count','10');
+      assert(element('.study-details').textContent.includes('100 题'));
+      submitForm(); await waitElement('#question-title');
+      const items=read().active.questionIds.map(id=>byId.get(id));
+      equal(items.length,10);
+      assert(items.every(q=>q.biologyRoute===route));
+      const areas=Learning.biologyRoutes.find(item=>item.id===route)?.areas.length || 10;
+      equal(new Set(items.map(q=>q.biologyArea)).size,Math.min(areas,10));
+      const question=items.find(q=>q.biologyFormat==='data' && q.material.table) || items.find(q=>q.biologyFormat==='data');
+      await fixtureRound([question.id]);
+      assert(/\p{Script=Han}/u.test(element('#question-title').textContent));
+      if(question.material.table) assert(element('.physics-data th').textContent===question.material.table.head[0].zh);
+      change('language','en');
+      assert(/^[A-Z]/.test(element('#question-title').textContent.trim()));
+      if(question.material.table) assert(element('.physics-data th').textContent===question.material.table.head[0].en);
+      fitsViewport();
+      question.fields.forEach((field,index)=>{
+        const input=element('#numeric-'+index);
+        input.value=field.expected;
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+      });
+      element('#numeric-answer-form').requestSubmit();
+      await waitElement('.feedback');
+      assert(read().attempts.at(-1).correct);
+    }
+    await resetUi();
+  });
+
+  await test('物理默认从新题库抽题，实验数据表和说明随语言切换',async()=>{
+    await resetUi();
+    change('language','zh');
+    await openSubject('physics');
+    assert(element('.study-details').textContent.includes('100 道通用物理题'));
+    change('count','10');
+    submitForm(); await waitElement('#question-title');
+    const ids=read().active.questionIds;
+    equal(ids.length,10);
+    assert(ids.every(id=>byId.get(id).physicsGeneral));
+    equal(new Set(ids.map(id=>byId.get(id).topic)).size,5);
+    await fixtureRound(['physics-general-ohm-data-2']);
+    assert(element('.physics-data th').textContent.includes('电压'));
+    equal(element('.physics-data tbody').rows.length,3);
+    element('#numeric-0').value='10';
+    element('#numeric-0').dispatchEvent(new Event('input',{bubbles:true}));
+    change('language','en');
+    assert(element('.physics-data th').textContent.includes('Voltage'));
+    equal(element('#numeric-0').value,'10');
+    fitsViewport();
+    document.querySelector('#numeric-answer-form').requestSubmit();
+    await waitElement('.feedback');
+    assert(read().attempts.at(-1).correct);
+    await resetUi();
+    await openSubject('physics');
+    change('count','5');
+  });
+
+  await test('IGCSE 物理按 Core 或 Extended 抽题并能提交分步数据题',async()=>{
+    for(const [tier,papers] of [['core',[1,3]],['extended',[2,4]]]){
+      await resetUi();
+      change('language','zh');
+      await openSubject('physics');
+      change('physics-route','igcse-physics-'+tier);
+      change('count','10');
+      const info=element('.study-details').textContent;
+      assert(info.includes('100 题') && papers.every(p=>info.includes('Paper '+p)));
+      submitForm(); await waitElement('#question-title');
+      const items=read().active.questionIds.map(id=>byId.get(id));
+      equal(items.length,10);
+      assert(items.every(q=>q.physicsCourse==='igcse-physics-'+tier));
+      equal(new Set(items.map(q=>q.topic)).size,6);
+      const selected=items.find(q=>q.physicsFormat==='data');
+      await fixtureRound([selected.id]);
+      assert(element('.physics-data'));
+      selected.fields.forEach((field,index)=>{
+        const input=element('#numeric-'+index);
+        input.value=field.expected;
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+      });
+      change('language','en');
+      equal(element('#question-title').textContent,selected.prompt.en);
+      fitsViewport();
+      document.querySelector('#numeric-answer-form').requestSubmit();
+      await waitElement('.feedback');
+      assert(read().attempts.at(-1).correct);
+    }
+    await resetUi();
+    await openSubject('physics');
+    change('physics-route','general');
+    change('count','5');
+  });
+
+  await test('IGCSE 两个层级显示声学题量，回声题可提交与看解析',async()=>{
+    await resetUi();
+    change('language','zh');
+    await openSubject('physics');
+    for(const tier of ['core','extended']){
+      change('physics-route','igcse-physics-'+tier);
+      assert(element('.study-details').textContent.includes('含声音 8 题'));
+    }
+    change('count','10');
+    submitForm(); await waitElement('#question-title');
+    const pool=read().active.questionIds.map(id=>byId.get(id));
+    assert(pool.some(q=>q.physicsSound));
+    const q=byId.get('physics-0625-extended-sound-sonar-two-echoes-1');
+    await fixtureRound([q.id]);
+    assert(element('.physics-data th').textContent.includes('回波'));
+    change('language','en');
+    assert(element('.physics-data th').textContent.includes('Echo'));
+    q.fields.forEach((field,index)=>{
+      const input=element('#numeric-'+index);
+      input.value=field.expected;
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    document.querySelector('#numeric-answer-form').requestSubmit();
+    await waitElement('.feedback');
+    assert(read().attempts.at(-1).correct);
+    assert(element('.feedback').textContent.includes('round-trip'));
+    await resetUi();
+    await openSubject('physics');
+    change('physics-route','general');
+    change('count','5');
+  });
+
+  await test('物理新增八套备考题库均可选并按各课程范围出题',async()=>{
+    await resetUi();
+    change('language','zh');
+    await openSubject('physics');
+    const courses=globalThis.EachVeyaPhysicsCourses.routes;
+    for(const course of courses){
+      change('physics-route',course.id);
+      const coverage=element('.study-details');
+      assert(coverage.textContent.includes('100 题'));
+      equal(coverage.querySelectorAll('li').length,course.areas.length);
+    }
+    change('physics-route','ap-physics-c-mech');
+    change('count','10');
+    submitForm(); await waitElement('#question-title');
+    const items=read().active.questionIds.map(id=>byId.get(id));
+    equal(items.length,10);
+    assert(items.every(q=>q.physicsCourse==='ap-physics-c-mech'));
+    equal(new Set(items.map(q=>q.physicsArea)).size,7);
+    assert(element('.question-tags').textContent.includes('AP Physics C'));
+    await fixtureRound([items.find(q=>q.physicsFormat==='data').id]);
+    const saved=read().active;
+    change('language','en');
+    equal(read().active.id,saved.id);
+    assert(element('.physics-data'));
+    await resetUi();
+    await openSubject('physics');
+    change('physics-route','general');
+    change('count','5');
   });
 
   await test('旧版 A1 测评已完成，升级后直接进入练习，不能据此虚构新等级',async()=>{
@@ -2199,34 +2399,209 @@
   });
 
 
+  await test('题目随语言切换，英语题始终显示英文',async()=>{
+    await resetUi();
+    await openSubject('math');
+    change('language','en');
+    assert(element('.study-details').textContent.includes('General math bank'));
+    submitForm(); await waitElement('#question-title');
+    const active=read().active;
+    equal(active.questionIds.length,5);
+    assert(active.questionIds.every(id=>globalThis.EachVeyaGeneralMath.categories.has(id)));
+    assert(active.questionIds.some(id=>globalThis.EachVeyaGeneralMath.categories.get(id)==='context'));
+
+    await fixtureRound(['general-math-context-museum-lockers-1']);
+    equal(element('#question-title').textContent,'How many lockers are installed?');
+    assert(element('.school-material').textContent.includes('6 lockers in each of 4 rows'));
+    assert(element('label[for=numeric-0]').textContent.includes('Answer'));
+    const saved=read().active.id;
+    element('#numeric-0').value='24';
+    element('#numeric-0').dispatchEvent(new Event('input',{bubbles:true}));
+    change('language','zh');
+    equal(read().active.id,saved);
+    equal(element('#numeric-0').value,'24');
+    equal(element('#question-title').textContent,'安装了多少个储物柜？');
+    assert(element('.school-material').textContent.includes('今天有 5 个停用'));
+    assert(element('label[for=numeric-0]').textContent.includes('答案'));
+
+    const science=questions.find(q=>q.subject==='physics' && !q.retired && q.options && q.prompt.zh!==q.prompt.en);
+    await fixtureRound([science.id]);
+    equal(element('#question-title').textContent,science.prompt.zh);
+    change('language','en');
+    equal(element('#question-title').textContent,science.prompt.en);
+
+    await fixtureRound(['en-g01']);
+    const english=byId.get('en-g01');
+    equal(element('#question-title').textContent,english.prompt.en);
+    change('language','zh');
+    equal(element('#question-title').textContent,english.prompt.en);
+    equal(element('[data-choice="0"] span:last-child').textContent,english.options[0].en);
+    await resetUi();
+  });
+
+  await test('9709 统计方向均衡组卷，卷号与双语题干正确',async()=>{
+    await resetUi();
+    change('language','zh');
+    await openSubject('math');
+    change('math-route','a-statistics');
+    change('count','10');
+    assert(element('.study-details').textContent.includes('各卷 100 题'));
+    submitForm(); await waitElement('#question-title');
+    const session=read().active;
+    equal(session.mode,'practice');
+    equal(session.questionIds.length,10);
+    const items=session.questionIds.map(id=>byId.get(id));
+    equal([...new Set(items.map(q=>q.aLevelPaper))].sort().join(','),'1,3,5,6');
+    assert(element('.question-tags').textContent.includes('Paper '+items[0].aLevelPaper));
+    equal(element('#question-title').textContent,items[0].prompt.zh);
+    change('language','en');
+    equal(read().active.id,session.id);
+    equal(element('#question-title').textContent,items[0].prompt.en);
+    await resetUi();
+    await openSubject('math');
+    change('math-route','general');
+    change('count','5');
+  });
+
+  await test('0580 两个层级各显示 100 题，练习与语言保持正确',async()=>{
+    for(const [tier,papers] of [['core',[1,3]],['extended',[2,4]]]){
+      await resetUi();
+      change('language','zh');
+      await openSubject('math');
+      change('math-route','igcse-'+tier);
+      change('count','10');
+      const details=element('.study-details').textContent;
+      assert(details.includes('100 题') && papers.every(p=>details.includes('Paper '+p)));
+      submitForm(); await waitElement('#question-title');
+      const session=read().active;
+      equal(session.questionIds.length,10);
+      const items=session.questionIds.map(id=>byId.get(id));
+      assert(items.every(q=>q.igcseTier==='igcse-'+tier));
+      equal(new Set(items.map(q=>q.knowledge.id)).size,9);
+      equal(element('#question-title').textContent,items[0].prompt.zh);
+      change('language','en');
+      equal(read().active.id,session.id);
+      equal(element('#question-title').textContent,items[0].prompt.en);
+    }
+    await resetUi();
+    await openSubject('math');
+    change('math-route','general');
+    change('count','5');
+  });
+
+  await test('IB AA 两层级均衡组题并随界面切换语言',async()=>{
+    for(const tier of ['sl','hl']){
+      await resetUi();
+      change('language','zh');
+      await openSubject('math');
+      change('math-route','ib-aa-'+tier);
+      change('count','10');
+      const details=element('.study-details').textContent;
+      assert(details.includes('100 题') && details.includes('各 20 题'));
+      submitForm(); await waitElement('#question-title');
+      const session=read().active;
+      const items=session.questionIds.map(id=>byId.get(id));
+      equal(items.length,10);
+      assert(items.every(q=>q.ibTier==='ib-aa-'+tier));
+      equal(new Set(items.map(q=>q.knowledge.id)).size,5);
+      assert(element('.question-tags').textContent.includes('IB AA · '+tier.toUpperCase()));
+      equal(element('#question-title').textContent,items[0].prompt.zh);
+      change('language','en');
+      equal(read().active.id,session.id);
+      equal(element('#question-title').textContent,items[0].prompt.en);
+    }
+    await resetUi();
+    await openSubject('math');
+    change('math-route','general');
+    change('count','5');
+  });
+
+  await test('英语国际课程四个方向可练习，听力原文在完成后显示',async()=>{
+    await resetUi();
+    await openSubject('english');
+    assert(element('a[href="#english-exams/ib-b-sl"]'));
+    assert(element('a[href="#english-exams/cam-9093-as"]'));
+    for(const route of globalThis.EachVeyaEnglishExams.routes){
+      await go('english-exams/'+route.id,'.exam-skills');
+      await waitFor(()=>element('h1').textContent===route.title,'Course level did not open');
+      assert(element('.exam-panel').textContent.includes('/ 100'));
+    }
+    const group=globalThis.EachVeyaEnglishExams.banks['ib-b-sl'].find(g=>g.audio);
+    const url='english-exams/ib-b-sl/'+group.id;
+    await go(url,'audio');
+    assert(!element('.exam-stimulus').textContent.includes(group.body));
+    const audio=element('audio');
+    await new Promise((resolve,reject)=>{
+      if(audio.readyState>0) return resolve();
+      const timer=setTimeout(()=>reject(Error('Audio metadata timeout')),5000);
+      audio.addEventListener('loadedmetadata',()=>{clearTimeout(timer);resolve();},{once:true});
+      audio.addEventListener('error',()=>{clearTimeout(timer);reject(Error('Audio decode failed'));},{once:true});
+    });
+    assert(audio.duration>15);
+    for(const task of group.tasks){
+      const form=element('[data-exam-mark="'+task.id+'"]');
+      const input=form.querySelector(task.options?'[value="'+task.answer+'"]':'.exam-input');
+      if(task.options) input.checked=true;else input.value=task.answers[0];
+      form.requestSubmit();
+      assert(element('[data-exam-mark="'+task.id+'"] .exam-feedback'));
+    }
+    assert(element('.exam-stimulus details').textContent.includes(group.body));
+    await go('english-exams/ib-b-sl','.exam-skills');
+    assert(element('.exam-skills').textContent.includes('5 / 25'));
+
+    const oral=globalThis.EachVeyaEnglishExams.banks['ib-b-hl'].find(g=>g.skill==='speaking');
+    await go('english-exams/ib-b-hl/'+oral.id+'/0','[data-exam-timer]');
+    click('[data-exam-timer]');
+    assert(element('[data-exam-timer]').disabled);
+    element('[data-exam-open]').requestSubmit();
+    assert(element('.exam-feedback'));
+
+    const analysis=globalThis.EachVeyaEnglishExams.banks['cam-9093-a'].find(g=>g.skill==='p3');
+    await go('english-exams/cam-9093-a/'+analysis.id+'/0','#exam-word-count');
+    const draft=element('#exam-draft');
+    draft.value='The language changes with audience and register.';
+    draft.dispatchEvent(new Event('input',{bubbles:true}));
+    assert(element('#exam-word-count').textContent.includes('7'));
+    element('[data-exam-open]').requestSubmit();
+    assert(element('.exam-feedback'));
+    assert(!localStorage.getItem('smart-study.tests.english-exams.v1.guest.'+analysis.tasks[0].id).includes('audience'));
+    await resetUi();
+  });
+
   await test('三类考试独立测评，按薄弱项增减，续做和备份保持方向', async()=>{
     await resetUi();
     for(const track of ['ielts','toefl','cambridge']){
       await openSubject('english');
       click('[data-track="'+track+'"]');
       assert(!document.querySelector('#format,#topic,#point,#ielts-target,[data-set]'));
+      const band = {ielts:'7.5',toefl:'4.5',cambridge:'advanced'}[track];
+      if(band){
+        equal(element('#exam-target').options.length,{ielts:17,toefl:11,cambridge:8}[track]);
+        change('exam-target',band);
+      }
       change('count','5'); change('language','en');
       assert(element('#setup-info').textContent.includes('mixed check'));
       submitForm(); await waitElement('#question-title');
       const first=read().active;
       equal(first.mode,'diagnostic');
       equal(first.questionIds.filter(id=>byId.get(id).fields).length,3);
-      assert(first.questionIds.every(id=>byId.get(id).exam===track));
+      assert(first.questionIds.every(id=>byId.get(id).exam===track && byId.get(id).practiceBand===band));
       await answerUi(true); replayStorage(key);
       assert(!element('.feedback').querySelector('.answer-line'));
       equal(read().active.questionIds,first.questionIds);
       await finishQuestions(q=>!q.fields);
       assert(element('.adaptive-note').textContent.includes('%'));
       const restored=Backup.parse(Backup.serialize(read()),questions);
-      assert(Learning.roundProfile(restored,'english',track).tested);
+      assert(Learning.roundProfile(restored,'english',track,band).tested);
       assert(!Learning.roundProfile(restored,'english','cefr').tested);
-      const next=Learning.automaticRound(restored,{subject:'english',track,count:10},()=>.2);
+      const next=Learning.automaticRound(restored,{subject:'english',track,count:10,band},()=>.2);
       equal(next.mode,'practice');
       assert(next.ids.every(id=>!restored.sessions.at(-1).questionIds.includes(id)));
       assert(next.ids.filter(id=>byId.get(id).fields).length>=6);
       click('.result-buttons [data-action="subject"]');
       await waitElement('#practice-form');
       equal(element('[data-track="'+track+'"]').getAttribute('aria-pressed'),'true');
+      if(band) equal(element('#exam-target').value,band);
       change('count','10');submitForm();await waitElement('#question-title');
       equal(read().active.mode,'practice');equal(read().active.questionIds.length,10);
       await finishQuestions(q=>Boolean(q.fields));
@@ -3199,7 +3574,7 @@
   await test('练习可查看自动调节说明，英语阅读提交后显示对应原文', async () => {
     await resetUi();
     await openSubject('physics');
-    assert(element('.adaptive-note').textContent.includes('混合测评'));
+    assert(element('.adaptive-note').textContent.includes('根据多次答题调整难度'));
     assert(!document.querySelector('#difficulty'));
     fitsViewport();
     await openSubject('english');

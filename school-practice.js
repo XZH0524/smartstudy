@@ -898,5 +898,1129 @@
       ...gap(instruction+'\n'+sentence,answer,zh,en)});
   });
 
+  passage('cefr-archive-access', 'C2', '档案访问', 'Access to the Archive',
+    'The archive announced that it would remove its application fee. Researchers welcomed the news until they read the new terms: requests would be reviewed only twice a year, and evidence of a grant would count in an applicant’s favour. The director defended the change on the ground that staff could now spend more time assisting each successful applicant. The decision might indeed improve a visit, though only for those whose work could wait. The archive subsequently reported a drop in rejected applications. It had not asked how many researchers had abandoned theirs before submission.', [
+    pick('What distinction underlies the writer’s criticism?', 'The quality of access once granted versus the opportunity to obtain access|The value of public grants versus the value of private donations|The cost of staff time versus the cost of preserving documents|The speed of submitting a request versus the speed of reading a document',0,'作者承认获准后体验可能改善，但等待和筛选会影响谁能进入。','“Only for those whose work could wait” limits the director’s claim to researchers able to gain access.'),
+    pick('What does the final sentence call into question?', 'Whether the archive ever charged a fee|Whether the new assistance takes longer than before|Whether the fall in rejections indicates wider access|Whether grant evidence was required from every applicant',2,'未提交的人不计入拒绝数，拒绝变少不能说明机会增多。','A decline in rejections can result from discouraged applicants dropping out before review.'),
+    pick('Which additional evidence would best test the writer’s concern?', 'The number of documents read per completed visit|The proportion of grant holders among staff|The exact date the fee was removed|Whether researchers with urgent deadlines stopped applying',3,'作者关注无法等待的研究者是否因此被挡在申请之外。','Data on deadline-constrained researchers would test whether the review schedule deterred applications.'),
+    pick('How does the writer treat the director’s defence?', 'As factually disproved by the rejection figures|As plausible within a narrower scope than the policy claim suggests|As an explanation of why removing fees increases staff costs|As decisive evidence that access has improved overall',1,'让步承认每次访问可能改善，再限定受益人群。','“Might indeed” concedes a possible benefit for successful applicants before narrowing who can benefit.')
+  ]);
+
+  passage('cefr-river-gauge', 'C2', '河流水位读数', 'Reading the River', 
+    'A district installed a new river gauge to improve its flood warnings. In its first winter, the gauge issued no warnings on three days when a footpath flooded. The engineer said this was unsurprising: the gauge measured conditions upstream and was configured to warn of danger to houses, not inconvenience on paths. The council nonetheless described the results as proof that lower paths could remain open more often. A resident pointed out that the gauge had worked exactly as specified. She meant this as a criticism of the council’s inference, and was disappointed to hear it repeated as an endorsement of the policy.', [
+    pick('Why does correct operation fail to support the council’s conclusion?', 'The warnings predict when the upstream gauge will fail|The gauge uses residents’ reports to set house prices|The gauge cannot distinguish dry winters from wet winters|The warning threshold concerns a different outcome from path safety',3,'仪器的警报目标是房屋受威胁，不能据此推断低处步道安全。','A tool configured to detect risk to houses can operate correctly while missing flooded paths.'),
+    pick('What did the resident intend her comment to convey?', 'The specification lets the gauge work while leaving the policy question unresolved|The engineer had secretly changed the warning threshold|The council had a legal duty to remove the houses|The paths could be reopened if residents monitored them personally',0,'她借仪器按要求工作指出，问题出在推论而非仪器故障。','The result shows the gauge meets its specification; it does not settle whether paths are safe.'),
+    pick('Which proposal would most directly fill the gap in the evidence?', 'Relocate the existing gauge farther upstream without changing its purpose|Ask people whether they have heard the house warnings|Record water depth on lower paths alongside upstream readings|Replace the footpath signs with notices about the houses',2,'同步测量步道水深才能检验上游读数与步道安全的关系。','Paired measurements would show whether upstream readings can predict actual path conditions.'),
+    pick('What is the main function of the final sentence?', 'To reveal that the engineer was mistaken about the instrument|To show how agreement on a fact can hide disagreement about its implications|To explain why the resident wanted to stop all flood warnings|To concede that flooded paths were never part of the debate',1,'双方承认同一个事实，却用于相反的论证。','The resident and council agree about performance but draw different conclusions from it.')
+  ]);
+
+  passage('cefr-museum-letters', 'C2', '展签里的声音', 'Whose Voice Is on the Label?',
+    'A museum invited local residents to write labels for objects that had previously been described by curators alone. The new labels appeared beneath a banner celebrating several voices. In the catalogue, however, they were signed collectively as “the community”, whereas every curatorial note carried its author’s name. One participant said she did not mind anonymity in itself. What troubled her was that two residents had disagreed about what the same kitchen tool represented, yet the catalogue read as though one person had simply changed her mind. The museum had made room for more contributors without quite making their disagreement legible.', [
+    pick('What precisely troubles the participant?', 'Residents’ differing interpretations are made to look like one inconsistent account|Individual curators can no longer sign their own work|The museum asks residents to publish their addresses|The object has been removed from the display',0,'集体署名掩盖了两个人不同的看法。','The catalogue makes disagreement between people look like a change of mind by one speaker.'),
+    pick('What does “legible” mean in the final sentence?', 'Physically large enough to read|Formally approved by curators|Recognisable as disagreement between distinct contributors|Protected against copying',2,'这里的 legible 指不同观点能被辨认出来。','The issue is whether readers can recognise whose perspectives differ, rather than text size.'),
+    pick('Which change best addresses her concern while preserving anonymity?', 'Remove one label wherever residents disagree|Attribute each label to a distinct pseudonym|Replace all labels with one jointly approved sentence|Remove the curators’ names from the catalogue',1,'不同化名既保护姓名，也能区分作者。','Separate pseudonyms distinguish voices without revealing real names.'),
+    pick('How does the catalogue qualify the promise of “several voices”?', 'It makes the objects inaccessible to local residents|It shows that residents had all agreed beforehand|It identifies which of the residents was mistaken|It displays more accounts but obscures who is taking each position',3,'展示了多种说法，却没有让读者看出立场来自不同人。','More texts appear, but their collective attribution conceals distinct positions.')
+  ]);
+
+  const judgment = (prompt, key, zh, en) => ({ ...pick(prompt, "TRUE|FALSE|NOT GIVEN", key, zh, en), judgment: true });
+
+  passage('ielts-crossing-inference', 'C2', '过街安全研究', 'Measuring a Safer Crossing',
+    'A trial replaced fixed pedestrian signals with sensors that could extend the crossing time. During the trial, people using walking aids were less likely to be on the road when the signal changed. The report noted that observations took place in dry weather. It made no estimate of the cost of maintaining the sensors. A commentator recommended installing the devices at every crossing, although some roads had neither the foot traffic nor the layout of the trial site. The researchers responded that their finding concerned the trial site and did not by itself establish where else the scheme would be justified.', [
+    judgment('The sensors could allow pedestrians extra time to cross.',0,'首句说传感器可以延长过街时间。','The first sentence says the sensors could extend crossing time.'),
+    judgment('The trial found that people using walking aids were more often on the road when the signal changed.',1,'原文为 less likely，题干说 more often，方向相反。','The text reports that they were less likely to be in the road.'),
+    judgment('The devices were purchased from a local supplier.',2,'原文未说明设备供应商的所在地。','The text does not identify the supplier or its location.'),
+    judgment('The researchers treated the trial as sufficient evidence for installing the sensors at every crossing.',1,'最后一句明确说试点结果不足以决定其他地点是否适用。','The researchers explicitly limit what the trial can establish.')
+  ], 'ielts');
+
+  passage('toefl-observation', 'C2', '观测偏差', 'Observing Urban Birds',
+    'A study reported that more bird species were recorded in residential streets than in public parks. It had assigned the same number of volunteers to each setting, but instructed street observers to follow fixed routes and park observers to remain beside entrances. The team initially treated equal staffing as evidence of equal effort. A later review distinguished hours spent observing from how much habitat those hours sampled. By reanalysing only records from within fifty metres of each study site’s starting point, the reviewers found no clear difference. They cautioned that this result did not show that street and park communities were identical; restricting the data might simply have removed the observations needed to distinguish them.', [
+    pick('Why was equal staffing an inadequate control?', 'The kinds of habitat sampled during an observation period still differed.|Street observers all knew more about birds than park observers.|Volunteer numbers were recorded on only half the survey days.|The observers visited the parks only after the streets had been surveyed.',0,'人数相同仍无法抵消巡查路线和定点观察造成的采样差异。','The routes and fixed stations sampled space differently despite equal staffing.'),
+    pick('What best describes the purpose of the fifty-metre rule?', 'To convert observation hours to walking distance|To make the geographical scope of the compared records more alike|To count only birds whose nests had been located|To identify a boundary beyond which there were no parks',1,'限制距离使两类观测的空间覆盖更容易比较。','The rule brings the spatial coverage of the two sets closer together.'),
+    pick('Why are the reviewers cautious about their result?', 'Later surveys had confirmed the original result.|The rule had increased the number of observations in both groups.|The analysis did not use data from either type of location.|Filtering the data may have removed evidence of a genuine difference.',3,'找不到明确差异可能是因为有效信息被筛掉。','The restricted dataset may no longer contain enough evidence to detect a difference.'),
+    pick('Which design most directly addresses the original problem?', 'Ask each volunteer to record the weather before a shift.|Assign twice as many observers to the more diverse setting.|Use comparable routes and observation schedules in both locations.|Replace volunteer counts with a questionnaire about favourite birds.',2,'统一路线和时间安排能直接改善两类观测的可比性。','Comparable sampling procedures address the unequal geographical coverage.')
+  ], 'toefl');
+
+  const advancedUsage = [
+    ["The committee's approval did not ___ it of the duty to consult residents.",'absolve|deprive|prevent|deter',0,'absolve someone of a duty 表示免除某人的义务。','Absolve someone of a duty means release them from it. Prevent and deter take from.'],
+    ['The forecast is ___ to revision if the winter data differ materially.','liable|bound|prone|subject',3,'subject to revision 表明可能按条件修订。','Subject to revision means it may be revised. Bound would take to be revised.'],
+    ['The amendment is narrowly ___ to exempt reports filed before July.','drawn|pulled|painted|traced',0,'narrowly drawn 表示条文的适用范围写得很窄。','In legal English, a narrowly drawn rule is worded to apply in limited circumstances.'],
+    ['The judge reserved judgment, leaving the key issue ___ for a later hearing.','unmarked|unresolved|unwritten|unfounded',1,'留待下次聆讯，说明问题尚未解决。','Unresolved describes a question that has yet to be decided.']
+  ];
+  passage('cambridge-advanced-usage','C2','正式语境搭配','Formal Collocations',
+    'Choose the word that best completes each sentence.',
+    advancedUsage.map(([prompt,options,answer,zh,en])=>pick(prompt,options,answer,zh,en)),
+    'cambridge','vocabulary');
+
+  // Reuse existing skills practice at its original level to fill gaps in exam routes.
+  // Separate IDs preserve each route’s progress, while bridgeFrom preserves provenance.
+  const bridgeTopics = {
+    ielts: ['reading', 'vocabulary', 'grammar'],
+    toefl: ['reading', 'vocabulary', 'grammar'],
+    cambridge: ['grammar', 'vocabulary', 'reading']
+  };
+  const sources = questions.filter(q => q.subject === 'english' && !q.exam &&
+    !q.retired && !q.diagnosticOnly && !q.focusOnly && !q.wholeId &&
+    !(q.fields?.length === 1 && q.prompt.en.endsWith('(' + q.fields[0].expected + ')')));
+  for (const [exam, topics] of Object.entries(bridgeTopics)) {
+    const native = questions.filter(q => q.exam === exam && !q.retired && !q.wholeId && !q.diagnosticOnly);
+    const target = Math.max(...globalThis.SmartStudyData.levels.english.map(level => native.filter(q => q.level === level).length));
+    for (const level of globalThis.SmartStudyData.levels.english) {
+      const current = native.filter(q => q.level === level);
+      const remaining = sources.filter(q => q.level === level);
+      let fills = current.filter(q => q.fields).length;
+      for (let i = 0; current.length + i < target; i++) {
+        const prefersFill = fills < (current.length + i + 1) / 2;
+        const topic = topics[i % topics.length];
+        const next = [
+          q => q.topic === topic && Boolean(q.fields) === prefersFill,
+          q => Boolean(q.fields) === prefersFill,
+          q => q.topic === topic,
+          () => true
+        ].map(match => remaining.findIndex(match)).find(index => index >= 0);
+        const [source] = remaining.splice(next, 1);
+        if (source.fields) fills++;
+        questions.push({ ...source, id: 'bridge-' + exam + '-' + source.id,
+          exam, bridgeFrom: source.id, focusOnly: true });
+      }
+    }
+  }
+
+  const gapBank = `
+A1|Use the present simple form of the verb in brackets.
+Nina ___ the bus at eight on school days. (take)|takes|Nina is third-person singular, so take ends in -s.
+On Mondays, my cousins ___ dinner at our house. (eat)|eat|The plural subject takes the base form.
+My sister ___ her homework before dinner. (finish)|finishes|Add -es to finish with a singular third-person subject.
+The blue bag ___ to my brother. (belong)|belongs|The singular subject bag takes belongs.
+Our neighbours ___ in the flat above us. (live)|live|Use the base form with the plural subject.
+The shop ___ at nine every morning. (open)|opens|The singular subject shop takes opens.
+The students ___ their books to class every day. (bring)|bring|Students is plural, so the verb stays in the base form.
+On Fridays, Dad ___ home after six. (get)|gets|Dad is one person, so use gets.
+My friend and I ___ the same class. (attend)|attend|Two subjects linked by and take the base form.
+Kim ___ her lunch in a blue box. (carry)|carries|After a consonant, change y to ies for the singular form.
+Our teacher ___ the instructions twice. (say)|says|The third-person singular of say is says.
+The two buses ___ at the same stop. (wait)|wait|The subject two buses is plural.
+My grandfather ___ his glasses by the bed. (keep)|keeps|A singular third-person subject takes keeps.
+Both doors ___ onto the playground. (lead)|lead|Both doors is plural.
+My aunt ___ English at a small school. (teach)|teaches|Teach takes -es after ch.
+These birds ___ south in winter. (fly)|fly|These birds takes the plural form.
+The baby ___ when the room is cold. (cry)|cries|Change consonant + y to ies after a singular subject.
+The kitchen and the hall ___ a window onto the garden. (share)|share|The two nouns form a plural subject.
+A1|Use the plural form of the noun in brackets.
+Our class has two ___ for the races. (team)|teams|Use the plural noun after two.
+Three ___ wait at the gate after school. (child)|children|Child has the irregular plural children.
+We need four ___ to cut the apples safely. (knife)|knives|Knife changes f to v before -es.
+The farmer keeps six ___ behind the barn. (sheep)|sheep|Sheep has the same form in the singular and plural.
+The cat saw two ___ under the chair. (mouse)|mice|Mouse has the irregular plural mice.
+Both ___ are open. Choose the one on the right. (box)|boxes|Add -es to the noun box.
+Three ___ help my grandmother with the shopping. (person)|people/persons|People is the usual plural here; persons is possible in a more formal register.
+Nora packs two ___ for the long bus ride. (sandwich)|sandwiches|A noun ending in ch normally adds -es.
+We put the books on two separate ___. (shelf)|shelves|The plural of shelf is shelves.
+Two ___ are playing near the supermarket. (woman)|women|Woman changes to women in the plural.
+There are six ___ in the picture, but only one is empty. (bus)|buses|Bus normally adds -es.
+We counted ten ___ near the pond. (duck)|ducks|Add -s to form the regular plural.
+Both of my ___ hurt after the long walk. (foot)|feet|Foot has the irregular plural feet.
+The tree has lost most of its ___. (leaf)|leaves|Leaf becomes leaves in the plural.
+I buy four ___ to make a salad. (tomato)|tomatoes|Tomato takes -es in the plural.
+I saw three ___ moving slowly across the field. (cow)|cows|After three, use the regular plural cows.
+A2|Use the past simple form of the verb in brackets.
+The rain ___ us on the way home yesterday. (catch)|caught|The irregular past form of catch is caught.
+When the lights came on, the show ___. (begin)|began|Use began in the simple past to continue the narrative.
+Yesterday I ___ my travel pass in the library. (lose)|lost|Lose changes to lost in the simple past.
+I ___ an extra chair to class this morning. (bring)|brought|Brought is the irregular past form.
+Last Tuesday, both buses ___ at the wrong gate. (stop)|stopped|Double the final p before adding -ed.
+They ___ in different rooms during the trip last week. (sleep)|slept|Sleep changes to slept in the past.
+At breakfast yesterday, I ___ some tea on the table. (spill)|spilled/spilt|Both spilled and spilt are accepted past forms.
+Sophie ___ her new shoes at the match last Saturday. (wear)|wore|The past form of wear is wore.
+The team ___ the match after scoring twice in the final minute. (win)|won|Win has the irregular past form won.
+I ___ the yellow door instead of the brown one by mistake. (choose)|chose|Choose changes to chose in the simple past.
+Nora ___ me where to wait before she left. (tell)|told|Tell changes to told in the past.
+We ___ over the narrow bridge on the way home yesterday. (drive)|drove|Drove is the irregular simple past of drive.
+Omar ___ the notebook across the table yesterday. (slide)|slid|Slide becomes slid in the past.
+The price ___ again last winter. (rise)|rose|Rose is the simple past of rise.
+The coach ___ the game to explain a new rule. (pause)|paused|Pause ends in e, so add only d.
+A2|Use the comparative form of the adjective in brackets.
+The second bag is ___ than the first, even though it looks smaller. (heavy)|heavier|Change y to i and add -er.
+This road is ___ than the one through town, so allow extra time. (long)|longer|Add -er to long to compare two roads.
+The new hall is ___ than the old one and can hold twice as many people. (large)|larger|Add -r when the adjective already ends in e.
+Today's soup is ___ than yesterday's, so I'll wait before tasting it. (hot)|hotter|Double the t before -er.
+The instructions in the new guide are ___ than the ones in my copy. (clear)|clearer/more clear|Clearer is the usual comparative; more clear also fits.
+Our seats are ___ to the stage than yours. (close)|closer|Close becomes closer.
+The river is ___ after the storm than it was last week. (deep)|deeper|Use deeper before than.
+The blue chair is ___ than the wooden one. (comfortable)|more comfortable|Use more with this longer adjective.
+The second test was ___ than I had expected. (easy)|easier|Change y to i before -er.
+My appointment is ___ than yours, so I'll be there first. (early)|earlier|Early changes to earlier.
+The view from this side is ___ than the one from the car park. (good)|better|Good has the irregular comparative better.
+The night was ___ than we expected, so we put on our coats. (cold)|colder|Add -er to cold.
+The path by the lake is ___ than the one beside the main road. (quiet)|quieter/more quiet|Both comparative constructions are possible.
+A2|Use going to with the correct present form of be and the verb in brackets.
+We've bought the paint. We ___ the room this weekend. (paint)|are going to paint|Use are going to for an existing plan with we.
+Look at those dark clouds. It ___ soon. (rain)|is going to rain|Use is going to for a prediction based on visible evidence.
+Leo has packed his guitar. He ___ at the party. (play)|is going to play|He takes is before going to.
+B1|Use the present perfect form of the verb in brackets. Use the full form.
+The library is still closed. The staff ___ the repair yet. (not finish)|have not finished|Yet links the unfinished repair to the present.
+Aya ___ here since she left school. (work)|has worked|Since introduces a period that continues to the present.
+I can't use this bicycle because someone ___ its front wheel. (remove)|has removed|The removal has a visible result now.
+We ___ the new timetable twice this month. (change)|have changed|This month is an unfinished time period.
+The forms are ready. I ___ all three already. (sign)|have signed|Already marks completion before now.
+The bus has arrived, but the passengers ___ yet. (not get off)|have not got off/have not gotten off|Both regional past participles fit the unfinished action.
+The coach ___ the team list, so check your name before leaving. (post)|has posted|The posted list is now available.
+Our school ___ the garden for three years, and it still looks after it. (manage)|has managed|For three years describes the time up to now.
+This is the first time I ___ a speech in English. (give)|have given|The first time refers to experience up to the present.
+Noah ___ all the lessons in the unit and is ready for the test. (complete)|has completed|The completed work explains Noah's present readiness.
+B1|Use the past simple form of the verb in brackets in a second conditional.
+If the sports hall ___ later on Fridays, we could practise after class. (close)|closed|The if-clause uses the past form for an imagined present change.
+We would take the train if it ___ less. (cost)|cost|Cost has the same base and past form.
+If Nora ___ the recipe, she would help us make the sauce. (know)|knew|Knew marks a hypothetical situation here.
+I would join the club if they ___ on a different day. (meet)|met|The result clause has would, so use the past form in the if-clause.
+If this path ___ better lighting, more people would use it. (have)|had|Had is the past form required in this hypothetical condition.
+If we ___ the chairs outside, the hall would feel less crowded. (move)|moved|Combine a past form in the condition with would in the result.
+If she ___ the first bus, she would get there before us. (catch)|caught|Use the irregular past form of catch.
+We could buy more books if the shop ___ used copies. (sell)|sold|The past form fits the imagined possibility.
+If I ___ closer to school, I would walk there every day. (live)|lived|Lived describes an imagined present situation.
+B2|Use the verb in brackets in the tense indicated.
+The witness said she could not recognise the driver because she ___ him before. (never meet, past perfect)|had never met|The lack of a meeting precedes the past report.
+Before we added the second filter, the water ___ through only one material. (pass, past perfect)|had passed|The passage through one material preceded the change.
+When the sound cut out, the band ___ for forty minutes. (play, past perfect continuous)|had been playing|The activity continued up to the interruption.
+By next July, our team ___ the monitoring project. (finish, future perfect)|will have finished|Completion is projected before a future deadline.
+I asked why the report ___ from the website before the meeting. (disappear, past perfect)|had disappeared|The disappearance preceded the past enquiry.
+At this time tomorrow, the delegates ___ the second proposal. (discuss, future continuous)|will be discussing|The discussion will be underway at the specified future time.
+By the time the road closed, we ___ three alternative routes. (identify, past perfect)|had identified|The alternatives were identified before the closure.
+The equipment ___ intermittently for several months when the team finally withdrew it from service. (fail, past perfect continuous)|had been failing|The repeated failures preceded the first noted fault.
+The editor said the latest version ___ two new errors. (introduce, past perfect)|had introduced|The change occurred before the editor's past comment.
+By Friday, the technicians ___ each of the replacement units. (test, future perfect)|will have tested|Future perfect expresses completion by Friday.
+B2|Use the passive voice in the tense indicated.
+Applicants ___ on Friday whether they have reached the next stage. (tell, future simple)|will be told|Applicants receive the information, so use will be plus the participle.
+The key ___ before anyone noticed it was missing. (return, past perfect)|had been returned|Return occurred before the discovery, and the key received the action.
+The road ___ overnight, so traffic is heavy this morning. (close, present perfect)|has been closed|Use has been plus the past participle for a closure with a present result.
+The designs ___ by an independent person when I called. (check, past continuous)|were being checked|The checking was in progress, and designs is plural.
+The recordings ___ under different names every time they are copied. (save, present simple)|are saved|This describes a repeated passive action.
+The number ___ in the final report even though the technician had queried it. (include, past simple)|was included|The number is the thing included, and the report is in the past.
+By next Tuesday the missing panels ___ with stronger glass. (replace, future perfect)|will have been replaced|The replacement will be complete by the specified future time.
+The survey ___ before the new parking rules took effect. (complete, past perfect)|had been completed|The passive completion precedes another past event.
+These trees ___ at the moment because of the planned housing development. (inspect, present continuous)|are being inspected|At the moment signals an ongoing inspection.
+The evidence ___ twice since the appeal was lodged. (review, present perfect)|has been reviewed|Since indicates a process extending to the present; evidence is uncountable.
+B2|Change the word in capitals to fit the sentence.
+The fee is ___ if you cancel at least a week before the course. (REFUND)|refundable|The adjective describes a fee that can be returned.
+The council wants to improve the ___ of buses outside peak hours. (RELY)|reliability|Reliability names the quality of operating consistently.
+I wrote to ask for ___ because the two instructions seemed to conflict. (CLARIFY)|clarification|A noun is needed after for to describe making something clear.
+The volunteers completed the survey without any ___ from the organiser. (ASSIST)|assistance|Assistance is the uncountable noun meaning help.
+There is considerable ___ about how the work should be paid for. (CERTAIN)|uncertainty|Considerable modifies the noun; conflicting ideas signal uncertainty.
+The shelter needs to be ___ to people who use wheelchairs. (ACCESS)|accessible|An adjective after be describes who can use the shelter.
+The delay was entirely ___ if the team had checked the route in advance. (AVOID)|avoidable|The adjective means the delay could have been prevented.
+The second interview was far more ___ than the first because the questions asked for examples. (INFORM)|informative|The response gave more useful information, so use informative.
+The former manager is ___ for the change, although she did not implement it. (RESPONSIBILITY)|responsible|Responsible for is the adjective construction.
+The door slammed so ___ that the people in the next room stopped talking. (LOUD)|loudly|Use an adverb to describe how the door slammed.
+C1|Change the word in capitals to fit the sentence.
+The assertion was widely repeated although its ___ had never been established. (VALID)|validity|The noun identifies whether the assertion is sound.
+The company withdrew the device because its failure was not an ___ incident. (ISOLATE)|isolated|Use the participial adjective meaning separate from other cases.
+The survey measured whether the service was evenly ___ across the city. (DISTRIBUTE)|distributed|Use the participle after was in the passive construction.
+The audit looked at the policy's long-term financial ___. (SUSTAIN)|sustainability|The noun names whether the policy can be maintained over time.
+The article was criticised for relying on an ___ small sample. (EXCEPTION)|exceptionally|Use an adverb to modify the adjective small.
+The chief objection was the ___ of the procedure under emergency conditions: it took far too long to carry out. (PRACTICAL)|impracticality|The objection targets the difficulty of applying the procedure, so use the negative noun.
+After the loss of one witness, the two remaining accounts did not provide enough ___ for the allegation to stand. (CORROBORATE)|corroboration|The uncountable noun means independent supporting evidence.
+The design reduced the risk of ___ disclosure when reports were forwarded. (INADVERTENCE)|inadvertent|The adjective modifies disclosure and means unintentional.
+Only a small fraction of the variance was ___ to measured differences in rainfall. (ATTRIBUTE)|attributable|Attributable to expresses what can be ascribed to a cause.
+The new method offers greater ___ across laboratories using different equipment. (REPRODUCIBLE)|reproducibility|The noun refers to obtaining comparable results elsewhere.
+C1|Complete the sentence with one word.
+Only after the second footbridge closed ___ the council commission a wider review. Keep the verb commission in the simple past construction.|did|A limiting fronted phrase triggers inversion with past auxiliary did.
+___ it not been for the local volunteers, the archive would have closed years ago.|Had|Had it not been for introduces an inverted past counterfactual.
+The council would start the project, but it refused to say ___ or not it would maintain it afterwards.|whether|Whether can occur before the immediate phrase or not.
+The document was redrafted so as ___ avoid any implication that access was guaranteed.|to|So as to expresses purpose.
+Not ___ did the tenants organise the repairs, but they also paid for the materials.|only|The parallel construction is not only … but also.
+The director had no sooner announced the new policy ___ several people asked about its cost.|than|No sooner pairs with than.
+Rarely ___ an increase in funding been accompanied by such strict limits on how the money can be spent. Use the present perfect.|has|Inversion places has before the singular subject.
+Were the data ___ become available, we could review the decision immediately.|to|Were … to introduces a formal inverted conditional.
+Much ___ I admire her writing, I find her claim about the survey hard to defend.|as|Much as introduces a concessive clause.
+The form must be signed by the applicant, failing ___ the application will be treated as incomplete.|which|Failing which refers to not meeting the preceding requirement.
+C2|Change the word in capitals to fit the sentence.
+The revisions answered the procedural objection but did nothing to resolve the underlying ___ between the two accounts. (CONSISTENT)|inconsistency|The discrepancy requires a negative noun describing lack of agreement.
+The judge rejected the claim that the two duties were fundamentally ___ with each other. (COMPATIBILITY)|incompatible|With each other modifies an adjective; the claim alleges the duties conflict.
+What appeared to be a simple omission turned out to be a deliberate act of ___. (CONCEAL)|concealment|Use the noun for purposeful hiding.
+The policy's technical language makes its assumptions ___ to anyone unfamiliar with the terminology. (PENETRATE)|impenetrable|The context requires a negative adjective meaning very hard to understand.
+The board requested a report on the commercial ___ of the smaller site. (VIABLE)|viability|The noun describes whether the site can operate successfully.
+The discrepancy was initially dismissed as a statistical ___ and became significant only when repeated. (ANOMALOUS)|anomaly|The singular count noun denotes an unusual result.
+The witness's ___ to elaborate was consistent with his earlier refusal to discuss the documents. (RELUCTANT)|reluctance|The possessive takes a noun naming unwillingness.
+The panel found that the two estimates were not directly ___ because their definitions differed. (COMPARE)|comparable|The adjective means capable of being compared meaningfully.
+The proposed explanation became ___ once direct observation ruled out its central assumption. (TENABLE)|untenable|The negative adjective means the explanation can no longer be defended.
+
+The diagram concealed the ___ of the two processes, which could not in fact be run separately. (INTERDEPENDENT)|interdependence|Use a noun for mutual reliance between the processes.
+The office published a ___ account of its dealings, describing events from its own point of view. (JUSTIFY)|self-justifying|The compound adjective describes an account that defends its author's own actions.
+The legal team questioned whether the restriction was ___ in light of the minor risk involved. (PROPORTION)|proportionate/proportional|Both adjectives can describe a measure commensurate with the risk.
+The archive regarded the direct identification of contributors as ___ with its promise of anonymity. (CONSISTENCY)|inconsistent|Naming contributors contradicts the promise, so the negative adjective fits.
+The risk was ___ small for each individual, yet substantial once all cases were added together. (VANISH)|vanishingly|The adverb intensifies small to mean close to zero.
+The two statements are not merely different; they are mutually ___. (EXCLUDE)|exclusive|Mutually exclusive propositions cannot both hold.
+The team sought evidence that would distinguish a temporary fluctuation from a ___ change in behaviour. (SUSTAIN)|sustained|The participial adjective describes a change maintained over time.
+Without the original ledger, the assertion remains ___ and cannot support the finding. (SUBSTANTIATE)|unsubstantiated|The negative participial adjective indicates a lack of evidence.
+The repairs improved appearance, but the underlying defect remained ___ and resisted every attempted treatment. (TRACTABLE)|intractable|The negative adjective describes a problem that is difficult to resolve.
+The agreement guarantees access, subject to the ___ that staff can suspend visits during restoration. (PROVIDE)|proviso|A proviso is a condition attached to an agreement.
+The author warns against interpreting the silence as ___ consent. (IMPLY)|implicit|Implicit consent is inferred instead of stated openly.
+The document's deliberate ___ allowed two mutually incompatible readings to remain in circulation. (AMBIGUOUS)|ambiguity|The noun names the possibility of more than one interpretation.
+The inquiry criticised the assumption that all losses were directly ___ to inadequate supervision. (ASCRIBE)|ascribable|Ascribable to identifies something that can be attributed to a cause.
+The new rule is ___ by nature and cannot be applied to cases decided before it took effect. (PROSPECT)|prospective|In legal contexts a prospective rule takes effect going forward.
+The second witness offered independent ___, recalling the same unusual sequence of events. (CORROBORATE)|corroboration|Corroboration refers to independent supporting evidence.
+C2|Complete the sentence with one word.
+The finding, persuasive ___ it may appear, depends entirely on one disputed record.|as|The pattern adjective + as + subject + verb makes a concession.
+The decision applies to all applicants, save ___ expressly provided under section six.|as|Save as means except as.
+The investigator could find no evidence with ___ to identify the source of the leak.|which|The preposition with precedes the relative pronoun which.
+There is little to be gained ___ entertaining a counterfactual that no available evidence could test.|by/from|By describes the means; from describes the source of the gain.
+The restriction applies even to earlier cases, ___ the wording of the original agreement. Use a one-word preposition meaning despite.|notwithstanding|Notwithstanding introduces a noun phrase meaning despite the original wording.
+Only once the rival account had been ruled out ___ the committee prepared to announce a finding. Use the simple past of be.|was|Inversion places was before the singular subject.
+C2|Change the word in capitals to fit the sentence.
+The terms were framed so ___ that two competing parties could each claim the agreement endorsed their proposal. (EQUIVOCAL)|equivocally|The adverb modifies framed and describes wording open to more than one interpretation.
+B1|Use the present perfect form of the verb in brackets. Use the full form.
+This is the most useful field guide I ___ this year. (read)|have read|A superlative about this year refers to experience up to now.
+My parents ___ this flat since 2018, and they still live here. (own)|have owned|Since 2018 marks the starting point of a continuing state.
+A1|Use the plural form of the noun in brackets.
+Sam puts one job on each of the four ___. (list)|lists|Four requires the plural lists.
+Two ___ stop near my house, but only one goes to the pool. (train)|trains|The quantity two requires a plural noun.
+The teacher puts six ___ in the box, one for each group. (brush)|brushes|A noun ending in sh adds -es.
+The park has three ___ for different kinds of birds. (pond)|ponds|After three, form the regular plural by adding -s.
+The woman buys two ___, one for herself and one for her son. (watch)|watches|Watch adds -es after ch.
+I have two ___ here, one for the front door and one for the back door. (key)|keys|The y follows a vowel, so add -s directly.
+We need two ___: one for the food and one for the cups. (table)|tables|Use a plural after two.
+Dad buys four ___ because there are four of us. (ticket)|tickets|Form the regular plural with -s.
+  `;
+  let level, instruction;
+  const gapNumbers = new Map();
+  for (const row of gapBank.trim().split('\n')) {
+    if (!row.trim()) continue;
+
+    const [line, value, reason] = row.trim().split('|');
+    if (!reason) {
+      level = line;
+      instruction = value;
+      continue;
+    }
+    const n = (gapNumbers.get(level) || 0) + 1;
+    gapNumbers.set(level, n);
+    const [answer, ...alternatives] = value.split('/');
+    const item = gap(instruction + '\n' + line, answer, reason, reason);
+    if (alternatives.length) withAlternatives(item, alternatives);
+    questions.push({ ...item, id: 'english-practice-gap-' + level.toLowerCase() + '-' + n,
+      subject: 'english', track: 'cefr', topic: instruction.startsWith('Change') ? 'vocabulary' : 'grammar',
+      level, focusOnly: true, balancedOnly: true });
+  }
+
+  const readingBank = `
+A1|borrow-a-bike|Borrowing a Bike
+You can borrow a blue bike outside the station. Go to the ticket office first and show your name card. Take a helmet from the green box. After 5 p.m. the ticket office is closed. If you have a bike after that time, leave it near the station door and put the key in the red box.
+Where should you go before taking a bike?|The ticket office|The green box|The station door|The car park|You need to show your card at the ticket office first.
+What can you take from the green box?|A helmet|A name card|A bike key|A ticket|The note directs you to the green box for a helmet.
+What should you do with the bike key at six?|Put it in the red box|Keep it until morning|Give it to the ticket office|Put it in the green box|At six the office is closed, so the red box is used for keys.
+Which person can follow only the return instructions at six?|Someone who already has a bike|Someone who wants to buy a ticket|Someone who needs a name card|Someone who wants to borrow a bike now|After five the note explains how to return a bike already borrowed.
+
+A1|picnic-change|A Change of Plan
+Hi Mei, the park is closed today. Let's eat at my house instead. Ben can bring some fruit, and I have sandwiches. We need something to drink. My mum can drive you home at four, but she can't meet you before lunch. Call me when you get to our street. Ana
+Where will the group have lunch?|At Ana's home|At the park|At Ben's home|In the car|Ana proposes eating at her house because the park is closed.
+What could Mei bring that the group still needs?|Juice|Sandwiches|Fruit|Plates|Fruit and sandwiches are already arranged; the group needs drinks.
+When can Ana's mother help with transport?|After lunch|Before lunch|On the way to the park|Only tomorrow|Her offer is to drive Mei home at four.
+When should Mei call Ana?|When she reaches Ana's street|When the park opens|As soon as she gets home|Before Ben gets the fruit|Ana asks for a call upon arrival in her street.
+
+C1|empty-leg|The Empty Leg
+A small theatre offered a shuttle from the town centre for an evening performance. More seats were booked than expected. The manager attributed the result to the shuttle, although it had been announced only after most seats were sold. A volunteer suggested comparing bookings before and after the announcement. She also noted that the bus was full on the outward leg and nearly empty on the return. Since the final scene ended later than advertised, some audience members had left early to catch the last train. High use in one direction could therefore coexist with a gap in the overall journey.
+What weakens the manager's explanation?|Most purchases predated the announcement.|The shuttle was advertised in the town centre.|The theatre had several volunteers.|The outward service was full.|People could not respond to an announcement that had not been made when they booked.
+What does the mismatch between the two trips suggest?|The timetable may not have suited the audience's return plans.|No one knew that a bus would run before the show.|The return bus travelled to a different town.|The performance should have started after the last train.|An unexpectedly late ending conflicts with audience members' onward travel.
+What additional information would best distinguish the shuttle's effect from pre-existing demand?|Comparable booking patterns for evenings without a shuttle|The name of the company that owned the bus|How often volunteers attended performances|The colour of printed tickets|A comparison evening helps establish how bookings evolve without a shuttle.
+What lesson is implied by the final sentence?|Assess a transport offer as a complete journey.|Count the return trips before counting outward trips.|Always arrange an evening train from the theatre.|Treat outward demand as proof of the service's success.|A service can be popular in one direction while failing to complete the trip people need.
+
+C1|viewing-window|The Viewing Window
+An online archive moved a set of interviews behind a short registration form. Its published figures showed that the people who completed the form listened for longer on average. The director called this an improvement in engagement. The analyst reported the same numbers but pointed out that casual listeners might now leave before the player appeared. She proposed recording how many people reached the recording from the first page. The director accepted the measure on condition that the team report it separately from listening duration, since an increase in reach could coincide with less time spent listening per person.
+Why does longer average listening not settle the question of engagement?|The people included in the average may have changed.|The interviews moved to a different recording format.|The figures do not identify who directed the archive.|The form took longer to complete than the interviews.|The new barrier may remove casual listeners from the group whose listening time is measured.
+What would the new measure show?|How much of the starting audience actually reaches the player|How many interviews were recorded in the building|How long each completed interview lasts|How frequently the archive changes its director|The analyst wants to track the path from initial arrival to access.
+Why does the director want separate figures?|The two measures can move in different directions.|The listening times are stated in different units.|The analyst uses two registration pages.|One figure has already been published by another organisation.|The passage explicitly envisages more listeners alongside shorter listening per person.
+Which title best captures the passage's concern?|Why a More Committed Audience May Also Be a Narrower One|How to Record a Longer Interview|What Interviewers Can Learn from Archives|Why Forms Take Time to Design|The apparent gain in commitment may coexist with fewer people reaching the materials.
+
+C1|borrowed-shade|Shade in the Courtyard
+A university put removable shade sails in one courtyard during a heatwave. More students stayed there at lunchtime than during a similar week the previous year. Department heads proposed installing the same sails on every campus. The facilities team observed that the pilot courtyard had previously offered little shade, whereas some campuses already had large trees. They also noted that one campus had few available seats, even where shade was plentiful. The team therefore suggested trying local changes before choosing a design for all sites.
+What problem with the proposed rollout does the facilities team identify?|The pilot addresses a constraint that varies by site.|The original university had too many trees.|The surveys compared courtyards at different times of day.|The sails worked only in winter.|Existing shade and seating differ across campuses, so the same intervention may not solve each problem.
+Which change best addresses the campus with plenty of shade and few seats?|Add benches under existing trees.|Put shade sails over empty pavement.|Replace large trees with decorative lights.|Move all lunchtime activity indoors.|At this campus seating rather than shade is the reported limitation.
+What can the comparison with the previous year establish on its own?|Use of the pilot courtyard was higher during the observed week.|The sails were the sole cause of the difference.|Every campus had increased midday use.|The sails reduced the temperature by a known amount.|The comparison reports a change in use; it does not isolate a cause or measure temperature.
+How does the team respond to the pilot results?|It uses them as a reason to investigate local conditions.|It says that the lunchtime count must be fabricated.|It recommends suspending all trials.|It treats the pilot as sufficient evidence for every location.|The proposed local trials use the findings without assuming universal applicability.
+
+A1|missing-lunch|Two Lunch Bags
+Hi Leo, I left my lunch bag in our classroom. It is blue. The blue bag in the gym is Mia's. Please give mine to Ms Green before you go to the gym. She can bring it to me in the library at lunchtime. Dan
+How can Leo tell which blue bag belongs to Dan?|Check where the bag is.|Look for a green bag.|Ask Dan to bring the bag.|Choose the one in the gym.|The bags have the same colour, but Dan left his in the classroom.
+Who should get Dan's bag first?|Ms Green|Mia|Dan at the gym|A librarian|Leo is asked to hand the bag to Ms Green before going to the gym.
+Where will Dan receive his bag?|At the library|At the gym|In the classroom|At home|Ms Green will bring it to the library at lunchtime.
+Which action follows the message correctly?|Take the classroom bag to Ms Green.|Take both bags to Mia.|Wait for Dan to come to the gym.|Leave the gym bag with Ms Green.|The location identifies Dan's bag and Ms Green is the person who will pass it on.
+
+A1|saturday-hours|Two Shops
+The bookshop opens at ten on Saturday. The fruit shop next door opens two hours earlier. Ben needs apples for a picnic at eleven. His sister Jo wants to choose a book with him. Jo is free only before nine or after twelve. The bookshop closes at one.
+What can Ben do with Jo before nine?|Buy the apples|Choose the book|Have the picnic|Return a book to the bookshop|The fruit shop opens at eight, while the bookshop opens at ten.
+When can Ben and Jo choose a book together?|Between twelve and one|Between eight and nine|Between nine and ten|After one|Jo is free after twelve and the shop closes at one.
+What explains why they cannot buy the book before the picnic?|Jo's free time and the bookshop's hours do not overlap that morning.|Ben cannot get apples until after eleven.|The fruit shop closes before nine.|The bookshop opens at the picnic time.|Before nine is too early for the bookshop, and Jo is busy from nine until twelve.
+Which plan fits all the information?|Get fruit early, go to the picnic, then visit the bookshop.|Choose a book first at eight, then get apples.|Go to the picnic early and buy its apples afterwards.|Visit the bookshop with Jo at eleven.|This sequence uses the available shops at the right times and includes Jo when she is free.
+
+A1|swap-table|The Friday Swap
+On Friday, put toys for the swap on the long table before class. Write your name on a piece of paper and leave it beside your toy. You may take a toy from the table after lunch, but ask its owner first. The table by the door is for toys that belong to the school. Those toys stay in class.
+Which table should Ana use for a toy she brings from home?|The long table|The table by the door|The teacher's desk|The lunch table|The long table is for toys that children bring to swap.
+Why do children write their names on paper?|So others know whom to ask about a toy.|So the teacher can mark the paper.|So they can reserve toys before class.|So the school can keep their toys.|Names identify the owners, who must agree before a toy is taken.
+What should Ana do if she likes a toy by the door?|Leave it in class.|Take it after lunch.|Put her own name beside it.|Ask a classmate to swap it.|The toys by the door belong to the school and stay in class.
+When can a child take another child's toy?|After lunch, if its owner agrees.|Before class, with a name card.|At any time, if the toy looks old.|After class, without asking anyone.|Both the time and the owner's permission are required.
+  `;
+  for (const block of readingBank.trim().split(/\n\s*\n/)) {
+    const [header, body, ...items] = block.trim().split('\n');
+    const [level, slug, title] = header.split('|');
+    const material = { title: same(title), body: same(body) };
+    items.forEach((row, index) => {
+      const [prompt, ...rest] = row.split('|');
+      const explanation = rest.pop();
+      const answer = (index * 3 + slug.length) % rest.length;
+      const options = rest.slice(1);
+      options.splice(answer, 0, rest[0]);
+      questions.push({ ...choice(prompt, options, answer, same(explanation)), material,
+        id: 'english-practice-reading-' + slug + '-' + (index + 1), passageId: slug,
+        subject: 'english', track: 'cefr', topic: 'reading', level, focusOnly: true, balancedOnly: true });
+    });
+  }
+
+  // Each slot belongs to a single category. An article with four separate
+  // questions contributes four reading items, and an intact cloze contributes one.
+  const category = q => q.topic === 'reading' ? 'reading' : q.fields ? 'fill' : 'choice';
+  const limits = {choice:30, fill:40, reading:30};
+  const levels = globalThis.SmartStudyData.levels.english;
+  const available = questions.filter(q => q.subject === 'english' && !q.retired && !q.wholeId &&
+    !q.diagnosticOnly && (q.exam || !q.focusOnly || q.whole || q.balancedOnly) &&
+    !(q.fields?.length === 1 && q.prompt.en.endsWith('(' + q.fields[0].expected + ')')));
+  const general = available.filter(q => !q.exam);
+  const oldBridges = new Map(available.filter(q => q.bridgeFrom).map(q => [q.exam + '/' + q.bridgeFrom,q]));
+
+  function orderByPassage(items) {
+    const groups = new Map();
+    for (const item of items) {
+      const key = item.schoolSet || item.passageId || item.id;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(item);
+    }
+    const queues = [...groups.values()];
+    const ordered = [];
+    while (ordered.length < items.length) {
+      for (const queue of queues) if (queue.length) ordered.push(queue.shift());
+    }
+    return ordered;
+  }
+
+  const balanced = {};
+  for (const track of ['cefr','ielts','toefl','cambridge']) {
+    const native = track === 'cefr' ? general : available.filter(q => q.exam === track && !q.bridgeFrom);
+    balanced[track] = levels.flatMap(level => Object.entries(limits).flatMap(([type, limit]) => {
+      const matches = q => q.level === level && category(q) === type;
+      const ranked = items => orderByPassage(items.slice().sort((a,b) =>
+        Number(Boolean(b.balancedOnly)) - Number(Boolean(a.balancedOnly)) ||
+        Number(Boolean(b.material)) - Number(Boolean(a.material)) || b.prompt.en.length - a.prompt.en.length));
+      const selected = ranked(native.filter(matches)).slice(0,limit);
+      if (track !== 'cefr') {
+        for (const item of ranked(general.filter(matches)).slice(0,limit-selected.length)) {
+          const existing = oldBridges.get(track + '/' + item.id);
+          if (existing) { selected.push(existing); continue; }
+          const copy = { ...item, id:'bridge-' + track + '-' + item.id,
+            exam:track, bridgeFrom:item.id, focusOnly:true };
+          questions.push(copy);
+          selected.push(copy);
+        }
+      }
+      if (selected.length !== limit) throw new Error('Incomplete English bank: ' + track + ' ' + level + ' ' + type + ' (' + selected.length + ')');
+      return selected;
+    }));
+  }
+
+  // Band is a practice target. The existing item level is used only to order
+  // material within the bank and never converted into an IELTS score.
+  const ieltsBands = Array.from({length:17}, (_, i) => (1+i/2).toFixed(1));
+  const ieltsBandBanks = new Map();
+  for (const [index, band] of ieltsBands.entries()) {
+    const position = index * (levels.length - 1) / (ieltsBands.length - 1);
+    const low = Math.floor(position);
+    const high = Math.ceil(position);
+    const bank = Object.entries(limits).flatMap(([type, limit]) => {
+      const up = Math.round((position - low) * limit);
+      const tiers = low === high ? [[low,limit]] : [[low,limit-up],[high,up]];
+      return tiers.flatMap(([tier,count]) => {
+        const sameTier = q => q.level === levels[tier] && category(q) === type;
+        const native = available.filter(q => q.exam === 'ielts' && !q.bridgeFrom && sameTier(q));
+        const supplements = balanced.ielts.filter(q => q.bridgeFrom && sameTier(q));
+        const combined = orderByPassage([...native, ...supplements].filter(q => !q.whole || type === 'reading'));
+        const ordered = [...combined.filter(q=>!q.bridgeFrom), ...combined.filter(q=>q.bridgeFrom)];
+        const selected = ordered.slice(0,count);
+        if (selected.length !== count) throw new Error('Incomplete IELTS band '+band+' '+type);
+        return selected.map(item => ({
+          ...item, id:'ielts-band-'+band.replace('.','')+'-'+item.id,
+          practiceBand:band, bandSource:item.bridgeFrom || item.id
+        }));
+      });
+    });
+    ieltsBandBanks.set(band,bank);
+    questions.push(...bank);
+  }
+
+  const toeflTargets = ['A1','A1','A2','A2','B1','B1','B2','B2','C1','C1','C2']
+    .map((level,index) => ({level, id:(1+index/2).toFixed(1), alternate:index%2===1}));
+  const cambridgeTargets = [
+    {id:'starters',label:'Pre A1 Starters',level:'A1'},
+    {id:'movers',label:'A1 Movers',level:'A1',alternate:true},
+    {id:'flyers',label:'A2 Flyers',level:'A2'},
+    {id:'key',label:'A2 Key',level:'A2',alternate:true},
+    {id:'preliminary',label:'B1 Preliminary',level:'B1'},
+    {id:'first',label:'B2 First',level:'B2'},
+    {id:'advanced',label:'C1 Advanced',level:'C1'},
+    {id:'proficiency',label:'C2 Proficiency',level:'C2'}
+  ];
+  const targets = {
+    ielts: ieltsBands.map(id=>({id,label:'Band '+id})),
+    toefl: toeflTargets.map(target=>({...target,label:'TOEFL iBT '+target.id})),
+    cambridge: cambridgeTargets
+  };
+  const targetBanks = {ielts:ieltsBandBanks};
+  const bridgeCopies = new Map(questions.filter(q=>q.bridgeFrom).map(q=>[q.exam+'/'+q.bridgeFrom,q]));
+  for (const track of ['toefl','cambridge']) {
+    const banks = new Map();
+    for (const target of targets[track]) {
+      const bank = Object.entries(limits).flatMap(([type, limit]) => {
+        const matches = q => q.level === target.level && category(q) === type;
+        const native = orderByPassage(available.filter(q=>q.exam===track && !q.bridgeFrom && matches(q)));
+        const seed = balanced[track].filter(q=>q.bridgeFrom && matches(q)).map(q=>q.bridgeFrom);
+        const preference = new Map(seed.map((id,index)=>[id,index]));
+        const supplements = orderByPassage(general.filter(matches).sort((a,b)=>
+          (preference.get(a.id) ?? Infinity) - (preference.get(b.id) ?? Infinity) ||
+          a.prompt.en.length - b.prompt.en.length));
+        if (target.alternate && supplements.length > 1) {
+          const offset = Math.max(1,Math.floor(supplements.length/3));
+          supplements.push(...supplements.splice(0,offset));
+        }
+        const selected = [...native,...supplements].slice(0,limit);
+        if (selected.length !== limit) throw new Error('Incomplete '+track+' target '+target.id+' '+type);
+        return selected.map(item => {
+          const known = item.exam ? item : bridgeCopies.get(track+'/'+item.id);
+          return {
+            ...(known || item), id:track+'-target-'+target.id.replace('.','')+'-'+item.id,
+            exam:track, practiceBand:target.id, bandSource:item.id, focusOnly:true,
+            ...(item.exam ? {} : {bridgeFrom:item.id})
+          };
+        });
+      });
+      banks.set(target.id,bank);
+      questions.push(...bank);
+    }
+    targetBanks[track]=banks;
+  }
+
+  // Replace bridge slots by category while keeping older question IDs available
+  // to backups, interrupted rounds and the review page.
+  function addSpecialist(item, track, level, targetIds, id, examArea) {
+    const source = { ...item, id, level, exam:track, examArea, track:'cefr',
+      subject:'english', focusOnly:true, specialist255:true };
+    questions.push(source);
+    for (const target of targetIds.split(',')) {
+      const bank=targetBanks[track].get(target);
+      const slot=bank.findLastIndex(q=>q.bridgeFrom && category(q)===category(source));
+      if (slot<0) throw new Error('No bridge slot for '+id+' at '+target);
+      const assigned={ ...source, id:track+'-specialist-'+target.replace('.','')+'-'+id,
+        practiceBand:target, bandSource:id };
+      bank[slot]=assigned;
+      questions.push(assigned);
+    }
+  }
+
+  const specialistReading = `
+ielts|A1|1.0,1.5,2.0,2.5|notice-swap|A Book Swap
+The book swap is on Friday in Room 8. Bring one book before 10 a.m. A volunteer will write your name on a card. Come back after lunch to choose a book. You can take a different book home. The school will give any books left at the end of the day to another school.
+The swap takes place in Room 8.|T|The notice gives Room 8 as the location.
+You must bring a book after lunch.|F|The book must be brought before 10 a.m. After lunch is the time to choose one.
+The volunteer has worked at the school for two years.|N|The notice gives no information about the volunteer's work history.
+Books left over will go to another school.|T|The last sentence states where leftover books will go.
+
+ielts|A2|1.0,1.5,2.0,2.5,3.0,3.5,4.0,4.5|park-hire|Hiring a Bike in the Park
+Visitors can hire a bike by the south entrance from Monday to Saturday. A helmet is included in the price. Bikes may be returned at the north entrance before five, even if they were hired in the south. On wet days, the riverside path is closed, but the path through the gardens remains open.
+Visitors must pay separately to use a helmet.|F|A helmet is included in the hire price.
+A bike hired at the south entrance can be returned at the north entrance.|T|The notice explicitly allows this before five.
+The garden path is shorter than the riverside path.|N|The notice gives no information about either path's length.
+Visitors can hire a bike at the south entrance on Sunday.|F|Bike hire runs Monday through Saturday.
+
+ielts|B1|3.0,3.5,4.0,4.5,5.0|shed-trial|Sharing Garden Tools
+A group of neighbours set up a shared tool shed after a survey found that several households had bought the same kinds of equipment. During the pilot, tools could be booked online or in person at the library. The group initially considered charging by the hour but chose a flat yearly fee to avoid discouraging longer jobs. Borrowers had to report damage, even when a tool still worked.
+The organisers found that some equipment was owned by more than one household.|T|The survey found some households had bought the same kinds of tools.
+During the pilot, bookings could only be made online.|F|Library bookings were also available.
+The yearly fee paid for all repairs during the pilot.|N|The account explains the reason for the fee and gives no repair accounts.
+Any damage had to be reported regardless of whether the tool kept working.|T|The last sentence specifically includes tools that still worked.
+
+ielts|C2|8.0,8.5,9.0|publication-register|The Missing Register
+A city reported that, after it introduced an online register, fewer public records had been withheld. It defined a withheld record as one recorded in the register and explicitly marked unavailable. A former employee pointed out that some departments had put disputed files aside before making an entry, so the new system did not necessarily count these files at all. The city argued that no published figure had been misstated. The employee agreed, but argued that accurate counting within the stated category could not establish that the category itself captured public access.
+The disagreement included whether the definition covered the files relevant to public access.|T|The former employee questioned the scope of the category, which might omit files set aside before entry.
+The former employee maintained that the stated count itself was inaccurate.|F|The employee agreed that the figure had not been misstated.
+More disputed files were put aside after the register was introduced than before.|N|The text indicates that this happened in some departments and gives no comparison over time.
+A record absent from the register could still be included as withheld under the stated definition.|F|A register entry was an explicit condition of the definition.
+
+ielts|C2|8.5,9.0|maintenance-ledger|A Ledger of Repairs
+Two towns agreed to compare what they spent on road maintenance. Northbank recorded work when a road was repaired; Westfield recorded a cost when an invoice was paid. In a year of exceptionally late invoicing, Northbank appeared to spend markedly more. After standardising the dates, the researchers still found a difference, but they noted that Westfield classified drainage as a separate service, even when done as part of a road repair. The accountants said the figures for each town were suitable for preparing that town's annual budget. They did not claim that the figures measured the same activity across towns.
+Aligning the dates fully removed the difference between the totals.|F|A difference remained after the dates were standardised.
+The accounting difference concerned both when spending was recorded and what work was counted.|T|The towns used different dates and included drainage differently.
+Westfield's drainage work cost more than Northbank's drainage work.|N|There is no figure comparing the cost of drainage in the two towns.
+The accountants distinguished the figures' usefulness for local budgets from their usefulness for comparison.|T|They supported their local use without claiming that the figures had the same scope.
+
+toefl|A1|1.0,1.5,2.0,2.5|studio-door|A Message from the Art Studio
+Hi Dan. The art studio door is stuck. For today's class, use the side door next to the small garden. Bring your blue folder. You can borrow pencils in the room. Please leave your sports bag beside the side door so people can walk between the tables. Class still starts at two. —Mina
+Why was the message sent?|To explain what to do before an art class|To move the lesson to another day|To ask Dan to repair the studio door|To invite Dan to a sports lesson|The note changes the entrance and lists what Dan should bring or leave outside.
+Which item does Dan need to bring into the studio?|His blue folder|A box of pencils|His sports bag|A garden tool|The folder is required, pencils may be borrowed, and the bag should be left by the door.
+Where is the entrance for today's lesson?|Beside the small garden|Between the tables|By the sports field|Behind the main entrance|The side door next to the small garden is the entrance specified in the message.
+What has stayed the same?|The lesson's start time|The door students use|The place where bags go|The number of people using each table|The message says class still starts at two.
+
+toefl|A2|1.0,1.5,2.0,2.5|club-collection|Campus Bike Club
+Thanks for registering for Saturday's ride. Meet at the eastern gate at 9:15 to collect a map. If you borrowed a helmet on Friday, keep it until after the ride. New riders should tell Jo when they arrive so she can put them with a guide. The café will open late, so bring a drink. We expect to be back by noon.
+What should a new rider do when arriving?|Tell Jo|Return a helmet|Go directly to the café|Wait at the western gate|Jo needs to know who should go with a guide.
+Why should riders bring a drink?|The café may not be open before the ride.|There will be no shops along the route.|Drinks must be shared with a guide.|The ride has been delayed until noon.|The message links the instruction to the café's late opening.
+Who should keep a borrowed helmet until the ride is over?|A member who borrowed one on Friday|Only riders travelling with a guide|Jo and the other organisers|Anyone who arrived without a map|The instruction explicitly addresses members who borrowed a helmet on Friday.
+What will riders receive at the gate?|A map|A helmet|A drink|A new bicycle|People meet at the gate to collect a map.
+
+toefl|C1|5.0,5.5,6.0|greenhouse-sample|Why a Larger Sample Can Mislead
+A greenhouse study found that plants grew faster in the room with brighter lamps. Investigators measured sixty plants in each room, but used only one room for each lighting condition. A reviewer noted that the rooms differed in ventilation. Measuring more plants could reduce uncertainty about the average growth in each room, yet it could not reveal whether the difference between the rooms was caused by their lamps. The reviewer proposed repeating both lighting conditions in several rooms, randomly distributing the lights.
+What limitation does the reviewer identify?|Lighting was changed at the room level, so room differences could explain the result.|Plant height cannot be measured accurately in a greenhouse.|The team included fewer plants in the brighter room.|The investigators measured ventilation rather than growth.|With one room per condition, lighting is inseparable from other characteristics of that room.
+Why does the passage mention measuring more plants?|To distinguish precision within a room from evidence about the cause of the difference|To imply that large experiments usually use bright lamps|To show that the investigators failed to record enough measurements|To explain why ventilation is likely to increase with sample size|Extra measurements refine each room mean but do not solve the problem of assignment by room.
+What does the proposed design change?|It separates lighting conditions from the characteristics of a particular room.|It lets researchers grow more than one species in each room.|It removes the need to record how much plants grow.|It applies one lighting condition to every room.|Replicating each condition across rooms helps separate lamp effects from room effects.
+Which finding is supported by the original study?|The plants in the brighter room grew faster during the study.|Brighter lamps caused faster growth in all greenhouses.|Ventilation caused the plants to grow at different rates.|Random allocation explains the growth difference.|The observed difference is supported; its causal explanation remains uncertain.
+
+toefl|C2|5.0,5.5,6.0|trial-substitution|When an Indicator Changes
+Ecologists studying a river restoration counted fish that stayed within a marked section. Early comparisons suggested a rise in numbers after the work. The team later found that clearer water had made fish easier to spot and that the design had created shelter just outside the marked section. Rather than correct the count using a single multiplier, the authors proposed two parallel measures: repeated observations to estimate the probability of spotting fish in the section, and tracking to see whether fish had moved into the new shelter. The distinction mattered because the first issue affected what observers saw, whereas the second affected what their chosen area represented.
+Why are the two new measures needed?|Visibility and movement create different problems for interpreting the count.|Repeated observation is cheaper than tracking fish.|The original study counted only fish in the new shelter.|The researchers want to replace observations with interviews.|One measure addresses detection and the other addresses whether the area still represents habitat use.
+What does the passage imply about the reported rise?|It cannot be interpreted as population growth on the original evidence alone.|It must have resulted entirely from clearer water.|It shows that the shelter failed to attract fish.|It would be larger if the water were less clear.|Changing visibility and habitat use both complicate the inference about actual numbers.
+What would repeated observations within the section help estimate?|How often fish that are present are actually seen|The number of fish that never enter the section|The total cost of building the shelter|The previous length of the section|Repeated observations are intended to measure detection probability inside the relevant area.
+Which result would most directly show the limits of the marked section?|Tagged fish regularly use the shelter beyond its boundary.|The observers agree about the colour of the water.|The count begins at the same hour every day.|The original survey uses a longer form.|Tracking fish outside the area shows that the section misses part of the habitat used.
+
+cambridge|A1|starters,movers|picnic-bag|The Picnic Bag
+Kim has two bags. The small green bag has a blanket in it. The large blue bag has lunch in it. Kim gives Max the blue bag and carries the green bag. They meet their friend Eva at the park gate. Eva brings water.
+What is in the small bag?|A blanket|Lunch|Water|A hat|The blanket is in the small green bag.
+Who carries the lunch?|Max|Kim|Eva|Their teacher|Kim gives Max the blue bag, and lunch is in it.
+Where do they meet Eva?|At the park gate|At Kim's house|By a shop|At the bus stop|The story names the park gate.
+What does Eva bring?|Water|The green bag|A blanket|Sandwiches|Eva brings water to the picnic.
+
+cambridge|A1|starters,movers|painting-room|A Place to Paint
+Sam wants to paint at the kitchen table, but his sister is making lunch there. Dad puts some paper on the round table in the garden. Sam takes his red box of paints outside. Then rain starts. Dad moves the paper to the little table near the front door. Sam paints a picture there.
+Why can't Sam start in the kitchen?|The kitchen table is being used.|There are no windows in the kitchen.|He cannot find his paints.|Dad is reading a book there.|His sister is making lunch at the kitchen table.
+What is in the red box?|Paints|Paper|Lunch|Water|Sam takes a red box of paints outside.
+Why does Dad move the paper again?|It begins to rain.|Sam has finished his picture.|The round table is too small.|It is time for lunch.|He moves the paper after rain starts.
+Where does Sam finish the picture?|At the table near the front door|At the table in the garden|On the kitchen floor|At his sister's desk|The final painting place is near the front door.
+
+cambridge|A2|flyers,key|pool-message|A Message About Swimming
+Hi Leila. Sunday morning's swimming lesson has moved to the small pool because there is a race in the large pool. Go in by the same door as usual and wait near the office. I will bring your glasses. You need a towel, and please tell your brother that his lesson is still at eleven. —Mum
+Why has Leila's lesson moved?|Another event is using the large pool.|The office will be closed.|Her brother has changed his lesson.|It is taking place a day later.|The large pool is needed for a race.
+Where should Leila wait?|Near the office|At the entrance to the large pool|In the car park|Outside the race area|The message instructs Leila to wait near the office.
+What does Leila need to bring herself?|A towel|Glasses|A map|Her brother's shoes|Mum is bringing her glasses; Leila is asked to bring a towel.
+Which information should Leila pass on?|Her brother's lesson is at its usual time.|The race starts at eleven.|Her brother must use a different door.|There will be no lesson in the small pool.|Mum says the brother's lesson is still at eleven.
+
+cambridge|A2|flyers,key|garden-note|A Job for the Garden Team
+Because the soil is still wet, do not plant the beans beside the fence. Move the pots to the covered shelf instead. Some pots have yellow labels and belong to the younger class; leave those where they are. On Thursday, check the soil again. If it is dry, plant the beans and bring the empty pots back to the shed.
+Why should the team wait to plant the beans?|The soil is too wet now.|They cannot find the pots.|The fence is being painted.|The younger class will plant them first.|The first sentence identifies wet soil as the reason.
+Which pots should stay where they are?|Those with yellow labels|Those without any beans|All pots on the covered shelf|The pots from the shed|The note reserves the yellow-labelled pots for the younger class.
+What should happen first on Thursday?|Check the soil.|Return the empty pots.|Move the fence.|Take the labels off.|Checking the soil determines whether planting can go ahead.
+When should the team return the pots?|After planting the beans|Before checking the ground|Only if it rains|When the younger class arrives|The pots go back once empty, after planting.
+
+cambridge|B1|preliminary|small-festival|The Smallest Film Festival
+Our town's first film festival used a room behind a café. I went because a friend had made a short film. The sound sometimes failed, but the organisers asked the directors to explain what was happening when it did. I expected people to complain; instead the audience started asking how the films were made. A bigger hall would have been more comfortable, but I doubt the evening would have felt as friendly.
+Why did the writer originally decide to go?|To see a friend's work|To learn how to repair the sound system|To review the café|To meet the organiser|The writer says a friend's short film was the reason.
+How did the organisers respond to the sound problem?|They involved the directors in helping the audience.|They ordered the audience to leave immediately.|They replayed every film from the start.|They moved the festival to a different hall.|They asked directors to explain what was happening.
+How did the audience's reaction differ from what the writer expected?|They showed curiosity rather than complaining.|They left sooner than the writer expected.|They asked the café to stop serving food.|They refused to speak to the directors.|The writer expected complaints, but the audience asked about filmmaking.
+What is the writer's opinion about moving to a bigger hall?|It could improve comfort without keeping the same atmosphere.|It would make sound problems impossible.|It would encourage the directors to make longer films.|It could attract only people who knew the directors.|The final sentence contrasts greater comfort with losing the friendly feeling.
+
+cambridge|B1|preliminary|workshop-visit|Visiting the Workshop
+Visitors who book a place at the Saturday workshop should arrive ten minutes before the start. They may borrow tools during the session. The first part is a demonstration, so anyone arriving late should wait outside until it finishes. Please do not bring in broken devices; everyone will practise on the same sample. After the session, the tutor can suggest local repair groups.
+Why should late visitors wait outside?|A demonstration will be in progress.|The tutor will be collecting broken devices.|The workshop doors have to be repaired.|Tools are given out before booking.|The notice says that late arrivals should wait during the first, demonstration part.
+What will participants practise on?|A sample provided for everyone|A device each visitor brings|The tutor's own tools|Devices from local repair groups|The same sample is used by all participants.
+When can participants ask about other groups?|After the session|Before the workshop begins|During the demonstration|Only on a different day|The tutor offers information about groups after the session.
+Who is the notice mainly for?|People who have a place at the workshop|People waiting to purchase second-hand tools|Volunteers who want to give a demonstration|Local repair groups looking for a tutor|It opens with instructions for visitors who have booked a place.
+
+cambridge|C1|advanced,proficiency|unused-seat|An Empty Seat
+The theatre proudly advertised that it had made every performance more accessible by reserving seats at reduced prices. The director based this on the number of seats listed, not the number actually used. Applicants could reserve them only by visiting the box office between ten and two on weekdays. A student volunteer suggested an evening or online booking option. One manager objected that the existing offer was open to everyone. She replied that an offer could be universal in theory while its conditions placed it beyond the reach of many of the people it was meant to help.
+What difference is central to the volunteer's reply?|The difference between formal availability and practical access|The difference between offering weekday and weekend shows|The difference between advertising prices and collecting payments|The difference between online and printed ticket quality|The offer is technically open to everyone, but its booking conditions limit who can use it.
+Why does it matter what the director counted?|Counting listed seats cannot show who was able to use them.|Only the seats used were listed publicly.|The director counted people who bought tickets elsewhere.|Booking statistics were the volunteer's own responsibility.|Advertised availability and actual bookings measure different things.
+Why did the manager say that the offer was open to everyone?|To challenge the claim that the booking arrangement excluded people in practice|To invite more people to volunteer at the box office|To explain why the tickets should return to full price|To show that weekday shows start at ten|The manager used formal eligibility to challenge the volunteer's description of access barriers.
+Which change most directly responds to the volunteer's concern?|Let people reserve seats without visiting during working hours.|Reserve a fixed number of full-price seats.|Print a larger notice in the existing booking office.|Hold more weekday daytime performances.|Offering alternative reservation channels removes the specific restriction identified.
+
+cambridge|C2|advanced,proficiency|saved-caption|What the Caption Saves
+The curator apologised that an exhibition label implied the portrait's sitter was unknown. The label had said, precisely, that the museum could not establish the sitter's identity. Relatives had supplied a name, supported by an inscription on a photograph, but the museum's records used a different spelling. The curator refused to remove the qualification; what she agreed to change was its apparent subject. The revised label explained the disagreement between records. Visitors could now distinguish uncertainty about how to name the sitter in this catalogue from uncertainty about whether anyone knew who the sitter was.
+What was wrong with the first wording?|It encouraged visitors to infer a wider ignorance than the records justified.|It asserted that the relatives' identification had been forged.|It said that the photograph was never submitted to the museum.|It openly preferred the family's spelling without consulting the catalogue.|The institution's uncertainty was read as a statement that nobody knew the identity.
+What change did the curator agree to make?|She made the scope of the remaining uncertainty clearer.|She adopted the family's spelling without qualification.|She removed all mention of the photograph from the exhibition.|She announced that the museum had resolved both spellings.|The revision retains the qualification but shows exactly what remains disputed.
+What does “its apparent subject” refer to?|What or whose knowledge the label seemed to be describing|The painter named in the museum's catalogue|The position of the sitter within the portrait|The department in charge of the collection|The apparent claim shifts from the museum's records to the identity being generally unknown.
+What does the episode illustrate?|A factually limited claim can invite a much broader inference when context is missing.|Museums routinely treat spelling disagreements as proof of forgery.|An inscription cannot be used to support an identification.|Uncertainty should never appear in a public label.|The original wording was qualified, but the circumstances of uncertainty were not explained.
+
+ielts|A2|1.0,1.5,2.0,2.5,3.0,3.5,4.0,4.5|community-pottery|Booking a Pottery Lesson
+The community centre offers a pottery lesson on Tuesday evenings. You must reserve a place before Monday afternoon. Tools are provided, but beginners should bring an old shirt to protect their clothes. On the last evening, participants can take home one piece they have made. Those who want to make more pieces can join a separate course in July.
+The regular lesson takes place on a Tuesday evening.|T|The first sentence gives Tuesday evenings as the schedule.
+Beginners must take their own tools to the lesson.|F|Tools are provided. Beginners are asked to bring an old shirt.
+The instructor will choose the best finished piece on the last evening.|N|The text says participants may take one piece home and does not describe a contest.
+The course in July is separate from the current lesson series.|T|The final sentence calls the July course separate.
+
+ielts|C2|9.0|restoration-window|A Window on Recovery
+After a fire, a nature reserve reported that almost all surviving trees had produced new leaves within a year. Officials said this gave reason to keep the existing fire plan. Ecologists pointed out that the sample began six months after the fire, so the trees that died earlier were not counted. The report included a footnote saying its figures described surviving trees. The ecologists accepted that the figure was informative for planning watering and pruning, but argued that its relevance to the effectiveness of the original fire plan was limited.
+The report described the condition of trees that had survived until sampling began.|T|The footnote defines the measured group as surviving trees and sampling began six months later.
+Deaths in the first six months were included in the sample.|F|The ecologists explicitly say trees that died before sampling were not counted.
+Pruning started earlier than watering in the restoration programme.|N|The actions are mentioned as planning uses, with no account of timing.
+The ecologists argued that the reported figure could be useful for some decisions.|T|They accepted its relevance to watering and pruning while questioning the broader use.
+  `;
+  for (const block of specialistReading.trim().split(/\n\s*\n/)) {
+    const [header, body, ...rows] = block.trim().split('\n');
+    const [track,level,targetIds,slug,title]=header.split('|');
+    const material={title:same(title),body:same(body)};
+    rows.forEach((row,index)=>{
+      const [prompt,...data]=row.split('|');
+      const reason=data.pop();
+      const judgment=track==='ielts';
+      const answer=judgment ? ['T','F','N'].indexOf(data[0]) : (index+slug.length)%data.length;
+      const options=judgment ? ['TRUE','FALSE','NOT GIVEN'] : data.slice(1);
+      if (!judgment) options.splice(answer,0,data[0]);
+      const id=track+'-'+slug+'-'+(index+1);
+      const item={...choice(prompt,options,answer,same(reason)),topic:'reading', material, passageId:slug,
+        ...(judgment?{judgment:true}:{})};
+      const area=judgment?'judgment':track==='cambridge'?'reading':level==='C1'||level==='C2'?'academic':'campus';
+      addSpecialist(item,track,level,targetIds,id,area);
+    });
+  }
+
+  const specialistCompletion = `
+toefl|A1|1.0,1.5,2.0,2.5|completion|Complete the word. Type the whole word.
+I can't find my class on this floor. Where are the stairs to the sec___ floor?|second|Second tells us which floor to go to.
+Take your wet coat off and hang it near the door to dr_.|dry|Dry describes what happens as the water leaves the coat.
+I put the book on the ta___ beside the window.|table|The sentence describes where the book was placed, and table fits the letters.
+Your room is on the right, just pa__ the kitchen.|past|Past means you go beyond the kitchen before you reach the room.
+toefl|C1|5.0,5.5,6.0|completion|Complete the word. Type the whole word.
+If the two microscopes give different measurements every time, a single reading may be misle_____.|misleading|Misleading describes a result that could lead to the wrong conclusion.
+The reviewers asked whether the team could repro____ the finding using a new sample.|reproduce|Reproduce means obtain the same finding independently.
+The researcher stated the limitations explicitly to avoid oversta____ what the data showed.|overstating|Overstating means presenting the evidence as stronger than it is.
+The survey was given before and after the changes. That does not mean the changes caused the observed diffe______.|differences|Differences describes the contrasts between the two sets of observations.
+cambridge|A1|starters,movers|openGap|Use the plural form of the word in brackets.
+Tess put two clean ___ by the sink so she and her brother could get a drink. (glass)|glasses|Two requires a plural. Glass ends in ss, so add es.
+At the picnic there were six ___, so the group took three people in each car. (child)|children|Children is the irregular plural of child.
+Both ___ have the same picture on the front, but only one has our homework inside. (box)|boxes|A word ending in x adds es in the plural.
+We put down two ___ so the people carrying the bags could sit and rest. (chair)|chairs|Use the plural chairs after two.
+cambridge|A2|flyers,key|openGap|Use the past simple of the verb in brackets.
+When Ada came back from lunch, she ___ the lamp off because there was enough light. (turn)|turned|The sentence describes a completed action in the past.
+The last bus was full, so we ___ home along the river instead. (walk)|walked|The walk followed a finished past event, so use walked.
+Nora looked in the gym first, then ___ her coat near the music room. (find)|found|The irregular past simple of find is found.
+I ___ the wrong notebook to class this morning and had to share a copy. (take)|took|Use took for the completed action earlier today.
+cambridge|B1|preliminary|openGap|Complete the sentence with one word.
+Mina is interested ___ joining the drama club, but she has a piano lesson on Tuesdays.|in|The adjective interested is followed by in before an activity.
+We can't afford ___ replace the whole bike, so we'll try repairing the wheel.|to|Afford is followed by a to-infinitive.
+The box was too wide ___ fit through the opening. Complete the structure with an infinitive.|to|The construction too … to describes a limit that prevents the action.
+I asked my friend ___ or not the parcel had arrived while we were away.|whether|Use whether immediately before or not.
+cambridge|C1|advanced,proficiency|formation|Change the word in capitals to fit the sentence.
+The proposal was commercially ___, even though the design itself was technically sound. (VIABLE)|unviable/nonviable/non-viable|The contrast requires an adjective meaning it cannot succeed commercially.
+The witness added a ___ to her account, noting that she had not seen the entire exchange. (QUALIFY)|qualification|Qualification names a condition or limitation added to a statement.
+Their apparent ___ was short-lived; within days, they disagreed publicly again. (RECONCILE)|reconciliation|Use the noun that names the restoration of agreement.
+The policy's ___ led neighbouring districts to interpret the same clause in different ways. (AMBIGUOUS)|ambiguity|The noun ambiguity means the wording allowed multiple readings.
+  `;
+  let current, index=0;
+  for (const row of specialistCompletion.trim().split('\n')) {
+    const [prompt,value,reason,...rest]=row.trim().split('|');
+    if (rest.length) {
+      current={track:prompt,level:value,targetIds:reason,area:rest[0],instruction:rest[1]};
+      index=0;
+      continue;
+    }
+    const [answer,...alternatives]=value.split('/');
+    const item=gap(current.instruction+'\n'+prompt,answer,reason,reason);
+    if (alternatives.length) withAlternatives(item,alternatives);
+    const {track,level,targetIds,area}=current;
+    item.topic=area==='openGap'?'grammar':'vocabulary';
+    const id=track+'-specialist-completion-'+level.toLowerCase()+'-'+(++index);
+    addSpecialist(item,track,level,targetIds,id,area);
+  }
+
+  const newSpecialists = new Map();
+  function registerSpecialist(item, exam, group, level, id, examArea) {
+    const source = { ...item, id, exam, examArea, level, track:'cefr',
+      subject:'english', focusOnly:true, specialist256:true };
+    const key = exam+'/'+group;
+    if (!newSpecialists.has(key)) newSpecialists.set(key,[]);
+    newSpecialists.get(key).push(source);
+    questions.push(source);
+  }
+
+  const judgmentPassages = `
+A2|lower|boat-tickets|River Boat Tickets
+The town boat runs from the market to Mill Island on Saturdays. Tickets are sold at the market from nine. Children under five travel free with an adult. The first return boat leaves the island at eleven. Visitors cannot take bicycles, but folding pushchairs are allowed. When river levels are high, staff post a notice at the market instead of selling tickets.
+Children under five must buy a ticket when travelling with an adult.|F|The notice says this group travels free with an adult.
+The first boat back leaves Mill Island at eleven.|T|Eleven is the first listed return time.
+The island has a café next to the landing.|N|The notice contains no information about cafés on the island.
+A folding pushchair is permitted on the boat.|T|The notice explicitly allows folding pushchairs.
+A traveller can always buy a ticket on Saturday.|F|The service does not sell tickets during high river levels.
+The company provides bicycle lockers at the market.|N|The restriction on carrying bikes does not tell us about lockers.
+
+A2|lower|hillside-tools|Tools for the Hillside Garden
+The garden committee keeps shared tools in a shed behind the greenhouse. Members may take one tool at a time and must enter its number on a sheet inside the door. A tool taken on Friday may be returned on Monday. Broken tools go on a separate shelf. The committee plans to put a second shed near the entrance, provided a volunteer can supervise it.
+The sheet for recording tool numbers is inside the shed door.|T|The first instructions place the sheet inside the door.
+Each member can borrow two tools at once.|F|The limit is one at a time.
+The committee has already raised the money for a second shed.|N|The plan mentions a volunteer condition, with no funding information.
+A tool borrowed on Friday can be brought back on Monday.|T|The borrowing rules explicitly allow Monday returns.
+Members should return broken tools to the ordinary rack.|F|Broken tools go on a separate shelf.
+The planned second shed would be near the entrance.|T|The proposal specifies that position.
+
+B1|lower|orchard-paths|Changing a Walking Route
+The village opened an orchard path to avoid a road crossing. In the first month, walkers complained that surface water made one corner slippery. The council added a short raised section there and kept the rest of the route as it was. A later survey found that most walkers liked the route, but cyclists were not surveyed because the path was designated for pedestrians. The council plans no lighting, as the orchard closes at dusk.
+The path let walkers avoid crossing a road.|T|That was the reason for opening the orchard path.
+The council raised the surface along the whole route.|F|Only the slippery corner received a raised section.
+The work cost less than the council had expected.|N|The account gives neither an estimated nor an actual cost.
+Cyclists took part in the later survey.|F|The passage explicitly excludes cyclists from the survey.
+The orchard closes at dusk.|T|The closing time is the reason given for the lighting decision.
+The first complaints concerned wet conditions at one point on the route.|T|Walkers reported surface water making one corner slippery.
+
+B2|middle|heat-audit|Counting Cool Rooms
+A city measured temperatures in public buildings during a heatwave. It planned to extend opening hours in the coolest facilities, but the survey team discovered that one library was used as a night shelter, and so already stayed open later than the others. The team published readings from each site separately. It avoided claiming that cooler buildings were cheaper to run, because some used air conditioning throughout the day while others had large trees outside.
+The city intended to extend hours in buildings that stayed coolest.|T|That was the initial plan described in the second sentence.
+All surveyed buildings had the same opening hours.|F|One library already stayed open later.
+The night shelter operated on the ground floor.|N|The floor used by the shelter is unspecified.
+The report claimed that low indoor temperatures proved low operating costs.|F|The team explicitly avoided that conclusion.
+Some of the sites had outdoor tree cover.|T|Large trees are mentioned as one reason temperatures could differ.
+The team combined every temperature into one citywide figure instead of reporting individual sites.|F|The readings were published separately.
+
+B2|middle|library-letters|A Reservation Experiment
+A library tested sending readers a reminder whenever a reservation was ready. During the pilot, it already held each item for five days, and this period did not change. The reminder did not replace the library's email receipt: it arrived only after an item had been placed on the collection shelf. Fewer books were left uncollected, but the team avoided estimating the effect on borrowing overall because several library branches were outside the trial.
+The holding period was extended during the trial.|F|It remained five days.
+A reminder could be sent before the book was placed on the shelf.|F|The reminder arrived only after shelving.
+The trial was more successful with children's books than other books.|N|No breakdown by type of book was reported.
+The library retained its earlier email receipt system.|T|The reminder did not replace the receipt.
+After the change, fewer reserved items went uncollected.|T|The passage explicitly reports that outcome.
+Every library branch took part in the trial.|F|Several branches were outside the trial.
+
+C2|upper|fixed-window|A Fixed Window
+A coastal observatory described a decade of records as unusually stable. Its headline figure considered measurements from the same two weeks each year. A critic noted that storm seasons had shifted in the region, so keeping the calendar window fixed did not necessarily preserve the weather conditions sampled. The observatory replied that altering the dates after seeing the data could manufacture a trend. Both accepted that dates should be chosen in advance. They disagreed about whether an advance rule tied to seasonal markers would be more informative than fixed dates.
+The reported figure used a fixed fortnight each year.|T|The same two calendar weeks were used annually.
+The critic suggested choosing whichever dates best supported a trend after inspecting the data.|F|Both sides agreed that the rule should be selected in advance.
+The observatory ran a second analysis using seasonal markers.|N|The passage discusses the proposed rule and gives no result from such an analysis.
+A change in storm timing could affect how representative the fixed window was.|T|That is the reason for the critic's concern.
+The two sides disagreed about whether any selection rule should be set in advance.|F|They explicitly agreed on advance selection.
+The season-marker proposal would necessarily make the reported trend stronger.|N|The argument concerns informativeness, not the direction or strength of the result.
+
+C2|upper|exit-survey|The Exit Survey
+A gallery measured visitor satisfaction by asking patrons, at the exit, whether they would return. After an exhibition redesign, the proportion answering yes increased. A researcher observed that the exit used for the survey was next to the new shop, and that visitors could now leave through a quieter side door. The gallery pointed out that its exit survey had always excluded groups leaving after hours. The researcher agreed that this exclusion predated the redesign, but argued that the increase in choice of exit was itself a new reason to question the comparison.
+The redesigned gallery allowed visitors to leave by a side door.|T|The quieter side door became a possible exit.
+The researcher regarded the exclusion of late groups as a new feature of the redesign.|F|The researcher agreed that this exclusion already existed.
+The side door was used mainly by visitors who disliked the exhibition.|N|The passage says nothing about how side-door users rated the exhibition.
+The question asked at the survey exit concerned whether visitors would return.|T|That was the survey question.
+The redesign left the surveyed population unaffected because the question stayed the same.|F|A new exit can alter who actually reaches the survey.
+Staff recorded the time each visitor spent in the shop.|N|The shop location is given, but no time measurements are described.
+
+C2|upper|loan-threshold|The Loan Threshold
+A public library lowered the age at which teenagers could borrow laptops. Six months later it reported that more teenagers used the service, defining a user as anyone who had borrowed at least once. The number of borrowing days per active user fell. An evaluator remarked that the new policy might be reaching a larger group while serving less intensive needs. The report did not identify how many individuals had stopped borrowing, or whether borrowers had switched to other devices. The director nevertheless described the programme as meeting a wider range of needs.
+The library counted someone as a user after one loan.|T|Any individual who borrowed at least once qualified.
+Average borrowing days per active user rose after the age change.|F|The average fell.
+Most former laptop borrowers switched to tablets.|N|The report did not identify switching or specify device types.
+The evaluator regarded wider reach as compatible with less intense use.|T|This is the possibility the evaluator describes.
+The report quantified how many people stopped borrowing.|F|The passage explicitly says it did not.
+The wider range of needs was measured with a questionnaire before and after the change.|N|No questionnaire or measure of variety of needs is described.
+  `;
+  for (const block of judgmentPassages.trim().split(/\n\s*\n/)) {
+    const [header, body, ...rows] = block.trim().split('\n');
+    const [level,group,slug,title]=header.split('|');
+    const material={title:same(title),body:same(body)};
+    rows.forEach((row,index)=>{
+      const [prompt,mark,reason]=row.split('|');
+      const item={...choice(prompt,['TRUE','FALSE','NOT GIVEN'],['T','F','N'].indexOf(mark),same(reason)),
+        topic:'reading',material,passageId:slug,judgment:true};
+      registerSpecialist(item,'ielts',group,level,'ielts-256-'+slug+'-'+(index+1),'judgment');
+    });
+  }
+
+  const newReading = `
+toefl|A2|foundation|mail-room|Mail Collection
+The student mail room will close at four on Friday so that staff can move shelves. Collect large parcels from the main entrance before that time. Small letters will stay in your usual box, which can be opened until eight. If you cannot collect a parcel, bring the numbered slip to the temporary desk on Monday. The desk is beside the library entrance.
+Why will the mail room close early?|Staff will move some shelves.|The post office is moving to the library.|The entrance will close for an exam.|Students have stopped collecting mail.|The notice gives shelf moving as the reason for the early closure.
+Which items can students collect until eight?|Letters in their usual boxes|Parcels at the main entrance|New numbered slips|Shelves from the mail room|Only the usual boxes remain accessible until eight.
+What should a student bring to the temporary desk?|The numbered slip|An empty parcel box|A library card|A photograph of the entrance|The notice specifies the numbered slip for deferred collection.
+On which day will the temporary desk be available?|Monday|Friday evening|Saturday morning|Sunday afternoon|The alternative collection is on Monday.
+How can a student find the temporary desk?|Go to the library entrance.|Go to the student mail boxes.|Wait at the main entrance at four.|Follow the shelves to the former post office.|The desk is beside the library entrance.
+
+toefl|A2|foundation|garden-work|Campus Garden Work
+The garden club needs volunteers on Wednesday. Meet at the gate next to Building C. Most people will move small pots into the greenhouse; anyone who needs to stay seated can label seed packets instead. Wear shoes suitable for wet ground. If rain becomes heavy, the outdoor work will stop, but packet labelling will continue in Room 3.
+What is the announcement mainly for?|Finding volunteers and explaining what they will do|Selling seed packets to students|Closing the garden for the whole week|Changing the location of Building C|The message calls for volunteers and outlines duties and arrangements.
+Which task can volunteers do while sitting?|Label seed packets.|Move pots to the greenhouse.|Open the gate.|Check paths for water.|The message explicitly offers labelling as the seated option.
+What should volunteers wear?|Shoes for wet ground|A greenhouse uniform|Shoes with white laces|A certificate on a neck strap|The instruction is to wear shoes suitable for wet ground.
+What will happen if the rain becomes heavy?|One task will continue in Room 3.|All volunteers will finish early.|Seeds will be planted outside Building C.|The club will move the pots into the library.|Packet labelling continues indoors; outdoor work stops.
+Where should volunteers go first?|The gate beside Building C|Room 3|The centre of the greenhouse|The student dining hall|The initial meeting point is the gate.
+
+toefl|A1|foundation|study-room|Evening Study Rooms
+Room B is open for quiet study after school. Groups can work together in Room D. On Tuesday the key for Room D will be at the office because the usual desk is closed. Leave the key in the box outside the office when you finish. Room B does not need a key, but students must leave by six.
+Who should choose Room D?|Students who want to discuss their work together|Students who need complete silence|Students looking for the office|Teachers collecting the key box|Group work is allowed in Room D.
+Where can students collect the Room D key on Tuesday?|At the office|At the usual desk|Inside Room B|In the return box|The usual desk is closed and the office holds the key.
+What should a student do after using the key?|Leave it in the box outside the office.|Give it to another group personally.|Keep it until Wednesday.|Place it on a desk in Room B.|The notice gives a specific return box.
+What rule applies to Room B?|Everyone must leave by six.|Every visitor needs a key.|Groups may meet there on Tuesday.|It is only open in the morning.|Quiet study ends at six.
+Which room can a student use without collecting a key?|Room B|Room D|Both rooms|Neither room|Only Room B is explicitly key-free.
+
+toefl|A2|foundation|cafe-shift|Help at the Campus Café
+The campus café is trying a new menu on Thursday. Volunteers should arrive fifteen minutes before opening and meet the cook outside the kitchen. One person will write comments from customers; two others will bring samples to the tables. Volunteers should eat before arriving because the samples are for customers. The manager will collect the comment forms before the café closes.
+Why should volunteers arrive a little early?|To meet the cook before opening|To choose a new menu|To order a free meal|To close the kitchen|They need to meet the cook outside the kitchen first.
+What task needs two volunteers?|Taking samples to the tables|Recording comments|Collecting the forms|Preparing the café menu|The note assigns two people to serve samples.
+Why should volunteers eat beforehand?|The samples are meant for customers.|The café will be too cold.|They must all work in the kitchen.|The manager cannot order ingredients.|The note explains that volunteers should not rely on customer samples for food.
+Who collects the comment forms?|The manager|The cook|The two volunteers at the tables|Customers|The last sentence assigns this task to the manager.
+Which day is the trial?|Thursday|Tuesday|Friday|Monday|The opening sentence names Thursday.
+
+toefl|C1|upper|contaminated-baseline|A Contaminated Baseline
+Researchers estimated the effect of a new transit route by comparing ridership before and after its opening. In the weeks before opening, construction repeatedly closed a nearby street where buses had previously stopped. The report used the immediately preceding weeks as its baseline. A reviewer argued that the new route might still have improved service, but the comparison could exaggerate the gain by treating the temporary disruption as ordinary. She proposed also examining the same weeks in previous years and an unaffected corridor serving similar destinations.
+Why might the comparison exaggerate the effect of the new route?|The baseline included a temporary reduction in bus access.|Construction continued at the same rate after opening.|The new route used fewer vehicles than the old service.|Ridership was measured only on the new buses.|Construction could depress the before measurement relative to normal conditions.
+Why use the same weeks in previous years?|To compare similar times of year without the immediate disruption|To determine which street was closest to the depot|To count the buses bought after construction|To calculate the price of a journey|Historical data can give a seasonally comparable reference.
+What role would the unaffected corridor play?|A comparison exposed to broader changes but not the local closure|An alternative route for construction vehicles|A source of ridership only after the project|A way of measuring the quality of road repairs|A similar unaffected route helps identify common variation.
+What did the reviewer concede?|The improvement could still be real.|The calculations contained a proven arithmetic error.|Construction did not affect any buses.|Previous records were unavailable.|She questioned the measured size, while allowing the possibility of improved service.
+Which finding would most support the concern?|Ridership had fallen just as street closures started.|Riders bought tickets through a new app.|The bus depot opened earlier than the route.|The new buses have more seats.|The timing would link a depressed baseline to construction disruption.
+
+toefl|C2|upper|catalogue-survivors|Survival and Selection
+A historian inferred that a workshop mainly used walnut because most surviving furniture from it was walnut. Customs records made clear that the workshop imported several other woods. A conservator suggested that the surviving objects were a selective sample: walnut pieces were costly, so families might have chosen to repair them repeatedly rather than discard them. This did not prove that walnut had been rare. The argument was that the collection alone could not separate the original choice of material from what happened to pieces after they left the workshop.
+What distinction does the conservator draw?|Production choices versus the survival of produced objects|Domestic supply versus the original owner of the workshop|Furniture repair versus furniture colour|Cataloguing dates versus import duties|The collection reflects both amounts originally produced and later survival.
+Why does the passage mention the cost of walnut pieces?|To suggest why owners might preserve them preferentially|To estimate the import duty for walnut|To imply that every piece was made for one purchaser|To compare the workshop with a modern repair shop|Expensive furniture could be more likely to be repaired and kept.
+What inference does the text explicitly resist?|That walnut must have been rare in the original output|That more than one type of wood was imported|That some pieces had been repaired|That the current collection contains walnut|The conservator's explanation does not demonstrate that walnut was originally uncommon.
+What evidence would best address the original production mix?|Contemporary workshop sales records that list materials|A price list from a modern museum|A current list of furniture restorers|A map showing where descendants live|Sales records could describe pieces at production rather than after selective survival.
+What can the predominance of walnut in the collection establish by itself?|The composition of the surviving sample|Which wood was most used in production|How often customs records were updated|The number of pieces sold in each decade|The sample supports a description of survivors but cannot distinguish production and survival.
+
+toefl|C1|upper|wetland-season|Seasonal Wetlands
+A survey compared insects in two restored wetlands. One was visited in early spring and the other late in summer. The team initially explained the difference in observed species by the different restoration methods. A colleague noted that water level and breeding season affected when some species could be seen. The revised plan was to visit both wetlands repeatedly through the year, record water levels, and keep observation time similar at each visit.
+What initially prevented a confident comparison?|Different sites were observed in different seasons.|The sites contained exactly the same species.|The locations had already been restored identically.|The survey recorded water temperature every day.|Season differed alongside the restoration method.
+Why record water levels?|To help interpret whether conditions affect which species are observed|To choose the name of each wetland|To replace every insect count with a depth reading|To estimate how many volunteers are required|Water level may change the detectability of species.
+What advantage do repeated observations provide?|They allow comparison across shared periods.|They ensure that both wetlands will attract the same insects.|They make records of breeding seasons unnecessary.|They shorten every visit.|Repeated visits make the seasonal patterns comparable.
+Which factor is held more consistent in the revised plan?|Observation time per visit|The amount of rain at both sites|The month in which each insect breeds|The restoration choices already made|The plan deliberately uses similar observation times.
+What is the main idea of the passage?|Differences in survey conditions can be mistaken for effects of a treatment.|Wetland restoration only works in spring.|All seasonal surveys give inaccurate data.|Some insects are impossible to observe in summer.|The observed difference may reflect survey timing rather than restoration methods.
+
+toefl|C2|upper|reassigned-metric|Two Meanings of Reach
+An exhibition's online page recorded more unique visits after a redesign while the proportion of visitors who opened a full catalogue entry declined. The designer defined reach as the number of people who arrived at the page. An educator used the word reach for visitors who engaged with substantial material. Neither challenged the underlying figures. The project manager proposed reporting the total number of full entries opened as well as the proportion, since a lower share of a larger audience might correspond to either a higher or a lower number.
+Why did the designer and educator appear to disagree?|They used the same word for different outcomes.|They used incompatible counting software.|They looked at different exhibition dates.|They disagreed over the size of the page audience.|Their definitions of reach refer to arrival and deeper engagement respectively.
+What does the declining proportion establish?|A smaller share of visitors opened a full entry.|Fewer entries were opened in absolute terms.|The redesigned page had fewer visitors.|Visitors spent less time in every entry.|A proportion does not give the absolute number without its denominator.
+Why report the total number of entries opened?|To see whether deeper visits increased in absolute terms|To estimate the catalogue's printing costs|To separate visitors by age group|To remove unique visits from all reports|The additional total answers a question that the share alone cannot settle.
+What did the designer and educator both accept?|The reported measurements|A single definition of reach|That the project should end|That the audience was smaller|Their disagreement leaves the figures themselves intact.
+Which pair of increases could coexist with a reduction in the reported proportion?|More arrivals and a smaller proportional increase in full-entry opens|More full-entry opens and fewer arrivals|Fewer arrivals and unchanged opens|No change in arrivals and more opens|A faster increase in arrivals than in opens lowers the share even as both counts rise.
+
+cambridge|A1|foundation|lost-lunch-card|The Lunch Card
+Rosa's lunch card is in her yellow coat, but she wears a blue coat to school. At lunchtime she tells Mr Lee. He says she can use a paper card today. At home Rosa takes the lunch card out of her yellow coat and puts it in her school bag, beside the notebook.
+Which coat holds the lunch card at first?|The yellow one|The blue one|A red one|A green one|The story places it in the yellow coat.
+What does Mr Lee let Rosa use for lunch?|A paper card|A notebook|His lunch bag|A yellow coat|He lets her use a paper card for that day.
+When does Rosa find the original card?|At home after school|On her way to school|Before she tells Mr Lee|While she eats lunch|She takes it out of her coat at home.
+Where does Rosa put the card for next time?|In her school bag|In Mr Lee's bag|In the blue coat|On the lunch table|The last sentence puts it beside the notebook in her bag.
+Which sentence matches the story?|Rosa leaves the card in a coat she doesn't wear.|Rosa takes the yellow coat to school.|Mr Lee finds the card in the classroom.|The paper card is Rosa's original card.|Rosa wears the blue coat while the card stays in the yellow one.
+
+cambridge|A1|foundation|red-bench|The Red Bench
+Tess and Ben take a ball to the park. They agree to meet their mother at the red bench after the game. The ball rolls under a low bridge. Ben goes to fetch it, but he leaves his hat on the grass. Tess takes the hat to the red bench. Both children meet their mother there when the game is finished.
+Where do the children plan to meet their mother?|At the red bench|Under the low bridge|On the grass|At the park door|They agree on the red bench before the game.
+What rolls under the bridge?|The ball|The hat|The bench|A shoe|The ball rolls away while they are playing.
+What does Ben leave on the grass?|His hat|The ball|His coat|A bag|The story specifies his hat.
+Who brings the hat to the bench?|Tess|Ben|Their mother|A gardener|Tess picks it up and takes it to the bench.
+When do they both meet their mother?|After the game|Before getting the ball|As they enter the park|While Ben is still under the bridge|The meeting happens once the game has ended.
+
+cambridge|A2|foundation|market-box|The Market Box
+The school's Friday market collected books for a club. Imani wrote “recipes” on one box and “stories” on another. Her father brought a book about birds. Because it did not belong in either box, Imani put it next to her chair and started a new “nature” box after lunch. A boy went home with the bird book. He left two books about trees in the nature box.
+Why did Imani put the first nature book beside her chair?|It did not fit either of the existing categories.|The boxes were both too small for it.|Her father asked her to keep it.|It was damaged on the way to the market.|The first two boxes were labelled for different subjects.
+Which book did Imani's father bring?|A book about birds|A recipe book|Two books about trees|A collection of stories|The passage names his book.
+When did Imani start the new box?|After lunch|Before the market opened|While her father was writing labels|The following morning|She first set the book aside and started the box later.
+What did the boy contribute?|Two books about trees|A box for recipes|Another bird book|A chair for the market|He left two tree books in the newly labelled box.
+What was the purpose of the labels?|To group books by what they were about|To mark which books cost the most|To show who was allowed to take them|To keep all books from the same family together|The labels identify subjects.
+
+cambridge|B1|foundation|railway-clock|A Clock for the Station
+A group wanted to restore the old station clock. A retired worker remembered that it had often lost time, so she suggested putting it on display beside the ticket office and installing a separate reliable clock for passengers. At first the committee thought this would make the original clock less important. After hearing how station staff had reset it during quiet periods, they made that story part of the display.
+Why did the former worker propose a second clock?|Passengers need a clock they can rely on.|The original did not belong to the station.|The old clock had already been sold.|Staff could not find the ticket office.|The original often showed the wrong time.
+What worried the committee at first?|The original might seem less important.|The station would close for too long.|Volunteers could not agree where to park.|There would be no one to buy tickets.|The committee feared the new clock would diminish the old one.
+What changed the committee's response?|It heard how past staff dealt with the clock's faults.|The former worker offered to pay for both clocks.|The station stopped opening to passengers.|A visitor repaired the clock in one evening.|Resetting the clock became part of the story they could tell.
+What role does the original object have in the final plan?|It helps tell a story about work at the station.|It keeps exact time for departing trains.|It sets the time for the second clock.|It replaces the ticket office sign.|It is included in an explanatory display rather than relied upon for scheduling.
+Which statement best describes the decision?|They kept the original's history and met passengers' practical needs separately.|They decided that visitors were interested only in modern objects.|They restored the original so that two clocks were unnecessary.|They cancelled the plans when the committee disagreed.|The proposal preserves both purposes using different clocks.
+
+cambridge|C1|upper|surprise-credit|An Unexpected Credit
+A composer licensed a recording for a student documentary. When the festival programme credited her as the film's composer, she asked for the wording to be changed. The student director pointed out that the music had been properly licensed and prominently attributed. The composer agreed on both points. She explained that the credit implied she had shaped the film's score, although the director had selected the recording and decided where it should be used.
+What objection did the composer raise?|The credit suggested a role that she had not played.|The recording had been used without permission.|Her name did not appear anywhere.|The documentary's director had used no music.|She distinguishes a licensed recording from composing or shaping the score for this film.
+Why did the student mention licensing and attribution?|He understood the problem as one of permission or recognition.|He was explaining why the music had to be deleted.|He wanted the composer to direct the documentary.|He had failed to read the festival programme.|The student points to authorisation and acknowledgment, both of which the composer accepts.
+What had the director decided?|Where to place the recording in the film|Which instruments the composer had originally used|Whether to create a new studio|Which name the composer should adopt|The placement and selection of the recording were the director's choices.
+Which revised wording best reflects her contribution?|Music includes a licensed recording by the composer.|Score composed for the film by the composer.|Original score designed jointly with the director.|Musical direction by the composer.|The recording was used with a licence and she did not design the film's score.
+What broader point does the incident illustrate?|An accurate name can still be attached to a misleading description of a role.|Prominent credit always removes copyright concerns.|A director should write all music for a documentary.|Licences cannot cover existing recordings.|The attribution named the correct person but implied the wrong kind of work.
+
+cambridge|C2|upper|evidence-index|An Index of Absences
+A historian praised a digitisation project for making previously inaccessible correspondence searchable. Another welcomed the access but objected to a prominent dashboard showing that letters from factories were scarce. The dashboard counted only items for which an institution had supplied a subject label. The label “factory” was used by only a few institutions; others labelled the same kind of material by town or by sender. The historian's objection was not to counting labels, but to giving those counts a title that invited readers to treat them as counts of actual letters.
+Why might the dashboard underestimate factory correspondence?|Institutions used different subject labels for comparable items.|Factory letters were all withheld from digitisation.|The dashboard had a display limit of one institution.|The historian could not search by town.|Comparable letters could lack the particular label counted by the dashboard.
+What did the second historian welcome?|Better access to the source material|A single standard for every historic letter|The dashboard's broad title|An instruction to stop counting labels|The second historian welcomes access while challenging the interpretation of the dashboard.
+What alteration most directly addresses the objection?|Label the figure as items carrying the factory tag.|Remove all town names from the underlying index.|Add factory letters without checking their content.|Make the dashboard harder to find.|A precise label would identify what is counted without suggesting complete coverage.
+What assumption would be needed to infer that actual factory letters were rare?|That the tag consistently identifies such letters throughout the collection|That the dashboard can display numbers correctly|That all letters were filed by the same sender|That there were no letters from towns outside the region|A count of tags could stand for a count of letters only with sufficiently consistent tagging.
+What is the passage's central distinction?|A measure may accurately report its defined category while misleading readers about a broader category.|Historical indexing is useful only for town names.|Public institutions never record an item's subject reliably.|Search tools reduce the need to understand archives.|The criticism concerns interpretation of the category rather than the arithmetic.
+
+cambridge|C1|upper|unbuilt-annex|The Unbuilt Annex
+A school voted to spend its building fund on an annex. The original estimate omitted the cost of changing a public path, so the council later offered an alternative on land already controlled by the school. It would have the same number of classrooms but no separate entrance. The campaign group initially rejected the alternative as a betrayal of the vote. One supporter observed that the campaign leaflet had stressed extra classrooms, while the consultation report had also promised independent access for evening classes. Depending on which document people remembered, they could disagree honestly about what the vote had settled.
+Why did the council propose a different site?|The initial estimate had omitted a cost related to the original site.|The school wanted to reduce the number of classrooms.|The building fund was restricted to evening activities.|Parents asked for the public path to be widened.|Moving to school-controlled land avoids the omitted path change.
+What would the alternative omit?|A separate entrance|Some classrooms|A school-owned site|The main budget contribution|The new site matches the classroom count but lacks independent access.
+Why might two supporters read the same vote differently?|They could be relying on different statements about the project.|One of them might be unaware that an annex was proposed.|They could disagree on how many votes had been counted.|Their classrooms might be in different buildings.|The campaign leaflet and consultation report highlight different commitments.
+Which statement captures the supporter's point?|Agreement on a broad goal can coexist with disagreement about specific promises.|Voters are never informed about building changes.|The consultation report contained no information about evening use.|One side must have invented its concerns.|Different source documents can support different reasonable interpretations.
+What claim is the passage careful not to make?|That only one group's memory of the promises was genuine|That the alternative retained the number of classrooms|That the path change was not initially costed|That the campaign group refused the alternative at first|It explicitly allows an honest disagreement.
+
+cambridge|C2|upper|fixed-attribution|The Joint Translation
+Two translators produced a bilingual edition. One drafted the translations and the other revised wording in dialogue with her. A reviewer praised one translator's handling of an unusually abrupt sentence, taking a name on the edition's cover as proof of who had written it. The editors replied that the cover gave both translators credit for the book and no credit at sentence level. The reviewer conceded that personal attribution was uncertain but maintained that the sentence itself was effective.
+Why did the editors object to the reviewer's attribution?|The cover did not identify who had shaped any individual sentence.|The person praised had never worked on the edition.|The sentence had been cut from the published book.|The cover named only the reviewer.|Book-level credit does not establish individual responsibility for a line.
+What did the reviewer continue to defend?|The quality of the translated sentence|The certainty of the named translator's authorship|A rule against bilingual editions|The design of the cover|The reviewer withdrew certainty about attribution while retaining the critical judgment.
+What does the account suggest about the production process?|The final wording could reflect both translators' work.|The reviser was prevented from commenting on wording.|All sentences were translated twice independently.|The two translators were credited on separate editions.|Drafting and revision took place in discussion.
+Which restatement would address the editors' point without abandoning the review?|The edition is particularly effective in its treatment of the abrupt sentence.|Only the translator named first could have written the line.|The sentence is ineffective unless the drafter is known.|The cover provides definitive evidence of individual credit.|The new statement evaluates the translation without attributing a line to one person.
+What distinction is most important?|Judging the result versus identifying an individual's contribution|Translating fiction versus translating factual material|Crediting the reviewer versus crediting the publisher|Naming a book versus identifying a language|One can assess effectiveness even when precise authorship within a collaboration is uncertain.
+  `;
+  for (const block of newReading.trim().split(/\n\s*\n/)) {
+    const [header, body, ...rows] = block.trim().split('\n');
+    const [exam,level,group,slug,title]=header.split('|');
+    const material={title:same(title),body:same(body)};
+    rows.forEach((row,index)=>{
+      const [prompt,...data]=row.split('|');
+      const reason=data.pop();
+      const answer=(index+slug.length)%data.length;
+      const options=data.slice(1);
+      options.splice(answer,0,data[0]);
+      const item={...choice(prompt,options,answer,same(reason)),topic:'reading',material,passageId:slug};
+      const area=exam==='cambridge'?'reading':group==='upper'?'academic':'campus';
+      registerSpecialist(item,exam,group,level,exam+'-256-'+slug+'-'+(index+1),area);
+    });
+  }
+
+  const newCompletion = `
+toefl|A2|foundation|completion
+At reception, {show} the card with your name, then wait beside the window.|The verb means let the receptionist see it.
+Please {return} the borrowed speaker to the office before the weekend.|The item must be given back.
+Our class will {meet} near the station before walking to the museum.|The students will come together at the station.
+The lamp doesn't work because the {battery} is empty.|A battery supplies power to the lamp.
+The coat belongs to the girl who {left} just before lunch.|The completed action is in the past.
+We need a clear {label} so nobody puts the water bottle in the wrong box.|A label identifies the item.
+The shop on the corner sells a {range} of sizes, from very small to extra large.|A range is a set of different possibilities.
+To save time, we {joined} the shorter line next to the window.|Joined means became part of the line.
+The bus {driver} told us that the usual stop was closed for repairs.|Driver is the person operating the bus.
+The west {entrance} is closed, so go through the door beside the office.|An entrance is a place to go in.
+A spare key is kept in an {envelope} with the room number written on it.|An envelope can hold an item and be labelled on the outside.
+If it is too windy, the coach will {cancel} the trip to the lake.|Cancel means decide the trip will not happen.
+The corner shop is just {opposite} the school, on the other side of the road.|Opposite identifies a place across from another.
+The school {library} lends books but closes early on Fridays.|A library is where books can be borrowed.
+Put the dry towels in the empty {basket} beside the door.|A basket is the container for the towels.
+The notice has a {picture} of the hall so visitors can recognise it from outside.|A picture shows what the building looks like.
+
+toefl|C1|upper|completion
+The analysis rested on the {assumption} that demand would remain stable throughout the winter.|An assumption is a premise taken as given.
+The participants were randomly {assigned} to either the morning or evening group.|Assigned means allocated to a group.
+A steady increase at every site would be less consistent with a {local} disturbance.|A local disturbance would affect one place rather than every site.
+The sample was too small to support a firm {conclusion} about the treatment's effect.|A conclusion is a judgment drawn from the evidence.
+The investigators checked whether the new instrument was {sensitive} enough to detect small changes.|Sensitivity is the ability to respond to small differences.
+The paper presents two {competing} explanations that cannot both account for the same observation.|Competing accounts offer rival interpretations.
+The field notes made it possible to {reconstruct} the order in which the events occurred.|Reconstruct means infer an earlier sequence from records.
+The researchers added a second observer to check that the behaviour was being {classified} consistently.|Classified means assigned to categories.
+The two estimates differ because they use non-identical {definitions} of what counts as a repair.|Definitions determine the scope of the measured category.
+The old model was useful as an {approximation}, but ignored several smaller influences.|An approximation is a simplified estimate rather than an exact account.
+The authors were unable to {isolate} the effect of temperature from changes in humidity.|To isolate an effect is to distinguish it from other influences.
+The evidence was {consistent} with both explanations, so the researchers could not choose between them.|Consistent with means compatible with the observed evidence.
+The results are {provisional} until independent researchers repeat the survey.|Provisional means subject to later confirmation or change.
+The apparent increase could reflect greater {visibility} rather than a rise in population.|Visibility affects the chance of seeing what is already there.
+No single measurement provided a {reliable} indicator of the entire system's condition.|Reliable means sufficiently trustworthy or consistent to use.
+The reviewers found that the conclusion was supported only in a limited {context}.|Context refers to the circumstances in which the conclusion holds.
+
+cambridge|A2|foundation|openGap
+I left my keys ___ the table beside the front door.|on|On describes a position on the top surface.
+There is a bus ___ the town centre every twenty minutes.|to|To introduces the destination.
+If the first room is full, go one floor ___ and wait by the stairs. Use the opposite of down.|up|One floor up indicates a higher floor.
+The boy went to the office to ask ___ his missing bag. Use a preposition meaning on the subject of.|about|Ask about means enquire about a topic.
+The shop is closed ___ Sunday afternoons.|on|Use on with a named day and its part of the day.
+The new pool is a long way ___ our school. Use the preposition that indicates separation.|from|A long way from expresses distance from a place.
+There aren't ___ chairs left for us. Use the determiner that normally accompanies a negative sentence when the quantity is zero.|any|Any is conventional with a negative verb when referring to an unspecified quantity.
+I know the green bag is ___ because its label shows my name. Use the possessive pronoun for I.|mine|Mine replaces my bag.
+How ___ notebooks do we need for the group?|many|Notebooks is countable and plural.
+You don't need to print the form. Just send it ___ email.|by/via|By email and via email both describe the sending method.
+The small car belongs ___ my uncle.|to|Belong to identifies the owner.
+Would you like ___ glass of water? Use the indefinite article.|a|Glass starts with a consonant sound and is singular.
+This test is harder ___ the one we did yesterday.|than|Than introduces the item being compared.
+Tess has lived in this town ___ 2019.|since|Since introduces a starting point.
+We waited ___ half an hour before the room opened.|for|For introduces a length of time.
+The bus reached the station ten minutes ___, before the shop had opened. Use the adverb that places the event before now.|ago|A duration followed by ago locates the event before the present time.
+
+cambridge|C2|upper|formation
+The authors treated the observed pattern as preliminary because it proved ___ when tested in another region. (REPRODUCE)|irreproducible|The negative adjective indicates it could not be reproduced in independent testing.
+The manager had made a commitment that proved legally ___. (ENFORCE)|enforceable|The adjective means capable of being enforced.
+After the finer detail was removed, the two proposed designs were virtually ___. (DISTINGUISH)|indistinguishable|The negative adjective means their remaining differences could not be told apart.
+The writer's ___ of the rival view made it easier to refute than the argument its supporters had actually made. (REPRESENT)|misrepresentation|The sentence signals a distorted account of the rival case.
+The new evidence was ___; it narrowed the possibilities without establishing a cause. (CONCLUDE)|inconclusive|The adjective describes evidence insufficient for a definite conclusion.
+The amendment reduced official ___ in cases where the conditions were already prescribed. (DISCRETIONARY)|discretion|The noun describes officials' freedom to make a judgment.
+The device was ___ cheap to install, but its maintenance costs were high. (COMPARE)|comparatively|An adverb of relative comparison modifies cheap.
+The repair could not be interrupted without ___ the structural integrity of the roof. (COMPROMISE)|compromising|Without takes an -ing form here; the action would put the structure at risk.
+The historic documents were unusually ___, each recording information from the same period. (CONSISTENCY)|consistent|The adjective means the accounts agree with each other.
+The writer said the omission was ___ and that the missing line would be restored. (INTEND)|unintentional|The negative adjective indicates a mistake rather than a deliberate choice.
+The board required a fresh ___ of whether the project remained commercially viable. (EVALUATE)|evaluation|The count noun names the appraisal requested.
+The proposal offered only superficial savings and was therefore financially ___. (SUSTAIN)|unsustainable|The negative adjective describes a measure that cannot be maintained over time.
+The exhibition deliberately left its most controversial claim open to ___. (INTERPRET)|interpretation|The noun names the activity of making sense of the claim.
+His professional ___ depended on disclosing the source of the material. (CREDIBLE)|credibility|The noun refers to whether the person can be believed.
+A second judge asked whether this was an ___ burden for such a minor breach. (PROPORTION)|disproportionate|The negative adjective indicates a burden excessive relative to the offence.
+The details of the incident are ___, even though its long-term consequences remain disputed. (CONTROVERSY)|uncontroversial|The contrast separates facts that are not disputed from their contested consequences.
+  `;
+  for (const block of newCompletion.trim().split(/\n\s*\n/)) {
+    const [header,...rows]=block.trim().split('\n');
+    const [exam,level,group,area]=header.split('|');
+    rows.forEach((row,index)=>{
+      let [sentence,value,reason]=row.split('|');
+      let instruction;
+      if(exam==='toefl'){
+        const word=sentence.match(/\{([a-z]+)\}/)[1];
+        const shown=Math.ceil(word.length/2);
+        sentence=sentence.replace('{'+word+'}',word.slice(0,shown)+'_'.repeat(word.length-shown));
+        reason=value;
+        value=word;
+        instruction='Complete the word. Type the whole word.';
+      } else {
+        instruction=area==='formation'?'Change the word in capitals to fit the sentence.':'Complete the sentence with one word.';
+      }
+      const [answer,...alternatives]=value.split('/');
+      const item=gap(instruction+'\n'+sentence,answer,reason,reason);
+      if(alternatives.length) withAlternatives(item,alternatives);
+      item.topic=area==='openGap'?'grammar':'vocabulary';
+      registerSpecialist(item,exam,group,level,exam+'-256-'+group+'-gap-'+(index+1),area);
+    });
+  }
+
+  const specialistTargets={ielts:30,toefl:42,cambridge:45};
+  for(const [exam,banks] of Object.entries(targetBanks)){
+    for(const [target,bank] of banks){
+      const current=bank.filter(q=>!q.bridgeFrom).length;
+      const needed=specialistTargets[exam]-current;
+      if(!needed) continue;
+      const goal=targets[exam].find(item=>item.id===target);
+      const group=exam==='ielts' ? Number(target)>=8 ? 'upper' : Number(target)>=4.5 ? 'middle' : 'lower' :
+        exam==='toefl' ? Number(target)>=5?'upper':'foundation' :
+        ['advanced','proficiency'].includes(target)?'upper':'foundation';
+      const base=goal.level || levels[Math.round((Number(target)-1)*5/8)];
+      const rank=level=>Math.abs(levels.indexOf(level)-levels.indexOf(base));
+      const pool=newSpecialists.get(exam+'/'+group);
+      const remaining={};
+      for(const type of Object.keys(limits)){
+        remaining[type]=bank.filter(q=>q.bridgeFrom && category(q)===type).length;
+      }
+      const byType=Object.keys(limits).map(type=>orderByPassage(pool.filter(q=>category(q)===type)
+        .sort((a,b)=>rank(a.level)-rank(b.level))).slice(0,remaining[type]));
+      const replacements=[];
+      while(replacements.length<needed && byType.some(queue=>queue.length)){
+        for(const queue of byType) if(queue.length&&replacements.length<needed)replacements.push(queue.shift());
+      }
+      if(replacements.length!==needed) throw new Error('Incomplete specialist target: '+exam+' '+target+' '+replacements.length+'/'+needed);
+      for(const source of replacements){
+        const slot=bank.findLastIndex(q=>q.bridgeFrom&&category(q)===category(source));
+        const assigned={ ...source,id:exam+'-specialist-'+target.replace('.','')+'-'+source.id,
+          practiceBand:target,bandSource:source.id };
+        bank[slot]=assigned;
+        questions.push(assigned);
+      }
+    }
+  }
+
+  // Revise the visible prompt after the banks are assigned, keeping existing bridge IDs and answers.
+  const formRevisions=[
+    ['fill-english-present-simple-1', 'has / have / had', 'Use the present simple.', '使用一般现在时。'],
+    ['fill-english-present-simple-5', 'lived / lives / live', 'Use the present simple.', '使用一般现在时。'],
+    ['fill-english-present-simple-8', 'keep / kept / keeps', 'Use the present simple.', '使用一般现在时。'],
+    ['english-practice-gap-a1-2', 'ate / eat / eats', 'Use the present simple.', 'Use the present simple.'],
+    ['english-practice-gap-a1-5', 'lives / lived / live', 'Use the present simple.', 'Use the present simple.'],
+    ['english-practice-gap-a1-7', 'bring / brings / brought', 'Use the present simple.', 'Use the present simple.'],
+    ['english-practice-gap-a1-9', 'attended / attend / attends', 'Use the present simple.', 'Use the present simple.'],
+    ['english-practice-gap-a1-12', 'waits / waited / wait', 'Use the present simple.', 'Use the present simple.'],
+    ['english-practice-gap-a1-14', 'lead / led / leads', 'Use the present simple.', 'Use the present simple.'],
+    ['english-practice-gap-a1-16', 'flies / fly / flew', 'Use the present simple.', 'Use the present simple.'],
+    ['english-practice-gap-a1-18', 'shared / shares / share', 'Use the present simple.', 'Use the present simple.'],
+    ['english-practice-gap-a1-22', 'sheep / sheeps / sheepes', 'Choose the correct plural.', 'Choose the correct plural.'],
+    ['english-practice-gap-b1-12', 'costed / costs / cost', 'Use the usual past form in this second conditional.', 'Use the usual past form in this second conditional.'],
+  ];
+  const revisions=new Map(formRevisions.map(([id,forms,en,zh])=>[id,{forms,en,zh}]));
+  for(const question of questions){
+    const revision=revisions.get(question.id);
+    if(!revision) continue;
+    const {forms,en,zh}=revision;
+    const sentence=prompt=>prompt.slice(prompt.indexOf('\n')+1).replace(/ \([^()]+\)$/u,'');
+    question.prompt=bi(zh+'\n'+sentence(question.prompt.zh)+' ('+forms+')',
+      en+'\n'+sentence(question.prompt.en)+' ('+forms+')');
+  }
+
+  globalThis.EachVeyaEnglishBanks = { balanced, category, ieltsBands, ieltsBandBanks, targets, targetBanks };
+
   globalThis.EachVeyaSchoolPractice = sets;
 })();
